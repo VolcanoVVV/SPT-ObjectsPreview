@@ -1,0 +1,47 @@
+﻿{
+  // Full-body reference renders are stored in data/portraits as resized PNG files.
+  // Add multiple filenames to images to support variants of the same character.
+  // Selection is deterministic per condition and required weapon set.
+  // For weapon-aware variants, replace/add `variants`, for example:
+  // "variants": [{ "image": "boss_rifle.png", "weaponTemplateIds": ["template-id"] }]
+  // weaponCategoryIds is also supported. An exact rule match wins over generic images.
+  // BEAR / USEC standard-outfit full-body renders:
+  // https://www.eftarkov.com/news/1200.html
+  // https://www.eftarkov.com/news/1233.html
+  "source": "https://www.eftarkov.com/news/web_66.html",
+  "characters": [
+    { "key": "pmc", "name": "PMC", "targets": ["AnyPmc"], "roles": [], "images": ["usec.png", "bear.png"] },
+    { "key": "usec", "name": "USEC", "targets": ["Usec"], "roles": [], "images": ["usec.png"] },
+    { "key": "bear", "name": "BEAR", "targets": ["Bear"], "roles": [], "images": ["bear.png"] },
+    { "key": "scav", "name": "Scav", "targets": ["Savage"], "roles": ["assault", "marksman", "cursedAssault", "assaultGroup", "crazyAssaultEvent", "infectedAssault", "infectedPmc", "infectedCivil", "infectedLaborant"], "images": ["scav.png"] },
+    { "key": "reshala", "name": "Reshala", "roles": ["bossBully"], "images": ["reshala.png"] },
+    { "key": "reshala_follower", "name": "Reshala's guard", "roles": ["followerBully"], "images": ["reshala_follower.png"] },
+    { "key": "killa", "name": "Killa", "roles": ["bossKilla"], "images": ["killa.png"] },
+    { "key": "vengeful_killa", "name": "Vengeful Killa", "roles": ["bossKillaAgro"], "images": ["vengeful_killa.png"] },
+    { "key": "shturman", "name": "Shturman", "roles": ["bossKojaniy"], "images": ["shturman.png"] },
+    { "key": "shturman_follower", "name": "Shturman's guard", "roles": ["followerKojaniy"], "images": ["shturman_follower.png"] },
+    { "key": "glukhar", "name": "Glukhar", "roles": ["bossGluhar"], "images": ["glukhar.png"] },
+    { "key": "glukhar_assault", "name": "Glukhar assault guard", "roles": ["followerGluharAssault"], "images": ["glukhar_assault.png"] },
+    { "key": "glukhar_security", "name": "Glukhar security guard", "roles": ["followerGluharSecurity"], "images": ["glukhar_security.png"] },
+    { "key": "glukhar_scout", "name": "Glukhar scout", "roles": ["followerGluharScout", "followerGluharSnipe"], "images": ["glukhar_scout.png"] },
+    { "key": "sanitar", "name": "Sanitar", "roles": ["bossSanitar"], "images": ["sanitar.png"] },
+    { "key": "sanitar_follower", "name": "Sanitar's guard", "roles": ["followerSanitar"], "images": ["sanitar_follower.png"] },
+    { "key": "tagilla", "name": "Tagilla", "roles": ["bossTagilla", "followerTagilla"], "images": ["tagilla.png"] },
+    { "key": "shadow_tagilla", "name": "Shadow of Tagilla", "roles": ["infectedTagilla", "bossTagillaAgro", "tagillaHelperAgro"], "images": ["shadow_tagilla.png"] },
+    { "key": "cultist", "name": "Cultist priest", "roles": ["sectantPriest", "sectantPredvestnik", "sectantPrizrak", "sectantOni", "sectactPriestEvent"], "images": ["cultist.png"] },
+    { "key": "cultist_warrior", "name": "Cultist warrior", "roles": ["sectantWarrior"], "images": ["cultist_warrior.png"] },
+    { "key": "rogue", "name": "Rogue", "roles": ["exUsec"], "images": ["rogue.png"] },
+    { "key": "raider", "name": "Raider", "roles": ["pmcBot"], "images": ["raider.png"] },
+    { "key": "knight", "name": "Knight", "roles": ["bossKnight"], "images": ["knight.png"] },
+    { "key": "big_pipe", "name": "Big Pipe", "roles": ["followerBigPipe"], "images": ["big_pipe.png"] },
+    { "key": "birdeye", "name": "Birdeye", "roles": ["followerBirdEye"], "images": ["birdeye.png"] },
+    { "key": "zryachiy", "name": "Zryachiy", "roles": ["bossZryachiy", "peacefullZryachiyEvent", "ravangeZryachiyEvent"], "images": ["zryachiy.png"] },
+    { "key": "zryachiy_follower", "name": "Zryachiy's guard", "roles": ["followerZryachiy"], "images": ["zryachiy_follower.png"] },
+    { "key": "kaban", "name": "Kaban", "roles": ["bossBoar", "bossBoarSniper"], "images": ["kaban.png"] },
+    { "key": "kaban_followers", "name": "Kaban's guard", "roles": ["followerBoar", "followerBoarClose1", "followerBoarClose2"], "images": ["basmach.png", "gus.png", "kaban_assault.png", "kaban_sniper.png"] },
+    { "key": "kollontay", "name": "Kollontay", "roles": ["bossKolontay"], "images": ["kollontay.png"] },
+    { "key": "kollontay_assault", "name": "Kollontay assault guard", "roles": ["followerKolontayAssault"], "images": ["kollontay_assault.png"] },
+    { "key": "kollontay_security", "name": "Kollontay security guard", "roles": ["followerKolontaySecurity"], "images": ["kollontay_security.png"] },
+    { "key": "partisan", "name": "Partisan", "roles": ["bossPartisan"], "images": ["partisan.png"] }
+  ]
+}

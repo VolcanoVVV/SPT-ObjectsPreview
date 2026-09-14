@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ObjectsPreview.Server</AssemblyName>
+    <RootNamespace>ObjectsPreview.Server</RootNamespace>
+    <Version>0.26.2</Version>
+    <SPTRoot Condition="'$(SPTRoot)' == ''">..\..\..\..\EFToffline - 4.1debug</SPTRoot>
+    <ServerModOutput>$(SPTRoot)\SPT_Runtime\user\mods\ObjectsPreview.Server</ServerModOutput>
+    <LegacyServerModOutput>$(SPTRoot)\SPT_Runtime\user\mods\Volcano-ObjectsPreview</LegacyServerModOutput>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">false</DeployToGame>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="SPTarkov.DI">
+      <HintPath>$(SPTRoot)\SPT_Runtime\SPTarkov.DI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SPTarkov.Server.Core">
+      <HintPath>$(SPTRoot)\SPT_Runtime\SPTarkov.Server.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SemanticVersioning">
+      <HintPath>$(SPTRoot)\SPT_Runtime\SemanticVersioning.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="DeployServerMod" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <MakeDir Directories="$(ServerModOutput)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ServerModOutput)" SkipUnchangedFiles="true" />
+    <Delete Files="$(LegacyServerModOutput)\ObjectsPreview.Server.dll"
+            Condition="Exists('$(LegacyServerModOutput)\ObjectsPreview.Server.dll')" />
+  </Target>
+</Project>

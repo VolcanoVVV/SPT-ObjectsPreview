@@ -1,0 +1,10 @@
+{
+  "Timestamp": "2026-09-14T19:02:10.5507212+08:00",
+  "Configuration": "Release",
+  "Client": "V:\\EFToffline\\EFToffline - 4.1debug\\BepInEx\\plugins\\ObjectsPreview\\ObjectsPreview.dll",
+  "ClientSHA256": "4970467D2413EFB62F5529074B9A0706293CDB7794781B96EB0B2EADE2F1460D",
+  "Server": "V:\\EFToffline\\EFToffline - 4.1debug\\SPT_Runtime\\user\\mods\\Volcano-ObjectsPreview\\Volcano-ObjectsPreview.Server.dll",
+  "ServerSHA256": "43B051539AA428E984F5B35BB50305C85DB45752EA0CF8208BE31DC399E37365",
+  "CustomGuidePreserved": true,
+  "Backup": "V:\\EFToffline\\DeveloperMod\\SPT-ObjectsPreview\\artifacts\\deployment-backups\\20260914-190209-579"
+}

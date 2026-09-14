@@ -1,0 +1,11 @@
+{
+  "Version": "0.18.1.0",
+  "Configuration": "Debug",
+  "Target": "V:\\EFToffline\\EFToffline - 4.1debug\\BepInEx\\plugins\\ObjectsPreview\\ObjectsPreview.dll",
+  "Backup": "V:\\EFToffline\\DeveloperMod\\SPT-ObjectsPreview\\artifacts\\backups\\pre-0.18.1-20260911-135737",
+  "DebugSha256": "DCA32B923B7B75A4F09D4AACCFDA77EB13E92327CBDF4B51ADFB7EC26BA08EDC",
+  "ReleaseSha256": "C171500D22EF642A03D3247CC41D4040BE55D67458A427974D3FA87F7CFC3DA0",
+  "PreservedFileCount": 43,
+  "TestsPerConfiguration": 83,
+  "DeployedAt": "2026-09-11T13:57:37.2829339+08:00"
+}

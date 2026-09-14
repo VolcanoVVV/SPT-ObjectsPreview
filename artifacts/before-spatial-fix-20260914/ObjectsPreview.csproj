@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <Import Project="GamePaths.props" Condition="Exists('GamePaths.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{5E684C92-3F0B-4AA2-B46F-19D4F211A8A7}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>ObjectsPreview</RootNamespace>
+    <AssemblyName>ObjectsPreview</AssemblyName>
+    <TargetFrameworkVersion>v4.7.1</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Deterministic>true</Deterministic>
+    <LangVersion>latest</LangVersion>
+    <GamePath41 Condition="'$(GamePath41)' == ''">..\..\EFToffline - 4.1debug</GamePath41>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath41)</GamePath>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+    <PluginOutputPath Condition="'$(PluginOutputPath)' == ''">$(GamePath)\BepInEx\plugins\ObjectsPreview</PluginOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\ObjectsPreview\</OutputPath>
+    <DefineConstants>DEBUG;TRACE;SPT_4_1</DefineConstants>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\ObjectsPreview\</OutputPath>
+    <DefineConstants>TRACE;SPT_4_1</DefineConstants>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+    <None Include="GamePaths.props.example" />
+    <None Include="Data\NOTICE.md" />
+    <None Include="Data\combat_portraits.jsonc" />
+    <None Include="Data\combat_area_zones.jsonc" />
+    <None Include="Data\portraits\NOTICE.md" />
+    <None Include="Data\portraits\*.png" />
+    <None Include="Data\objective_locations.jsonc" />
+    <None Include="Data\objective_guides.jsonc" />
+    <None Include="Data\objective_guides_README.md" />
+    <None Include="Data\weapon_build_recommendations.jsonc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Conditions\ConditionTemplateRegistry.cs" />
+    <Compile Include="Conditions\ObjectiveClassifier.cs" />
+    <Compile Include="Integrations\DynamicMapsBridge.cs" />
+    <Compile Include="Integrations\ExtractionPreviewProvider.cs" />
+    <Compile Include="Integrations\ObjectiveNavigationBridge.cs" />
+    <Compile Include="Integrations\AreaGeometryProvider.cs" />
+    <Compile Include="Integrations\ArtilleryAreaProvider.cs" />
+    <Compile Include="Integrations\CombatPortraitProvider.cs" />
+    <Compile Include="Integrations\ServerMetadataProvider.cs" />
+    <Compile Include="Integrations\StaticObjectiveLocationProvider.cs" />
+    <Compile Include="Integrations\WeaponBuildLauncher.cs" />
+    <Compile Include="Integrations\WeaponBuildRecommendationProvider.cs" />
+    <Compile Include="Integrations\ObjectiveGuideProvider.cs" />
+    <Compile Include="Models\ObjectivePreviewModel.cs" />
+    <Compile Include="Models\ObjectiveCompositionModel.cs" />
+    <Compile Include="Models\WeaponBuildReport.cs" />
+    <Compile Include="UI\ObjectiveButtonLayout.cs" />
+    <Compile Include="Patches\HiddenObjectiveVisibilityPatch.cs" />
+    <Compile Include="Patches\QuestObjectiveViewPatch.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="UI\ObjectiveCellInput.cs" />
+    <Compile Include="UI\UnifiedObjectiveTooltip.cs" />
+    <Compile Include="UI\ScrollingTitle.cs" />
+    <Compile Include="UI\InlineTextIconLayout.cs" />
+    <Compile Include="UI\FirIconResolver.cs" />
+    <Compile Include="UI\ExitIconResolver.cs" />
+    <Compile Include="UI\KillIconResolver.cs" />
+    <Compile Include="UI\HealthEffectIconResolver.cs" />
+    <Compile Include="UI\ProgressObjectiveResolver.cs" />
+    <Compile Include="UI\QuestObjectiveResolver.cs" />
+    <Compile Include="UI\QuestFailureFormatter.cs" />
+    <Compile Include="UI\ArenaObjectiveFormatter.cs" />
+    <Compile Include="UI\StatusObjectiveFormatter.cs" />
+    <Compile Include="UI\ItemIconCache.cs" />
+    <Compile Include="UI\TooltipPageLoadState.cs" />
+    <Compile Include="UI\ItemTooltipCarousel.cs" />
+    <Compile Include="UI\ItemRequirementFormatter.cs" />
+    <Compile Include="UI\CombatObjectiveTooltip.cs" />
+    <Compile Include="UI\ObjectiveCompositionFormatter.cs" />
+    <Compile Include="UI\AreaMapPreviewFactory.cs" />
+    <Compile Include="UI\AreaObjectiveTooltip.cs" />
+    <Compile Include="UI\ObjectivePreviewController.cs" />
+    <Compile Include="ObjectsPreviewPlugin.cs" />
+    <Compile Include="Settings.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="0Harmony">
+      <HintPath>$(GamePath)\BepInEx\core\0Harmony.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(GamePath)\BepInEx\core\BepInEx.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Comfort">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\Comfort.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\Newtonsoft.Json.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Sirenix.Serialization">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\Sirenix.Serialization.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="spt-common">
+      <HintPath>$(GamePath)\BepInEx\plugins\spt\spt-common.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\Unity.TextMeshPro.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.UI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.UIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <MakeDir Directories="$(OutDir)data" />
+    <MakeDir Directories="$(OutDir)data\portraits" />
+    <Copy SourceFiles="Data\objective_locations.jsonc" DestinationFolder="$(OutDir)data\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="Data\objective_guides.jsonc" DestinationFolder="$(OutDir)data\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="Data\objective_guides_README.md" DestinationFolder="$(OutDir)data\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="Data\combat_portraits.jsonc" DestinationFolder="$(OutDir)data\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="Data\combat_area_zones.jsonc" DestinationFolder="$(OutDir)data\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="Data\weapon_build_recommendations.jsonc" DestinationFolder="$(OutDir)data\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="Data\portraits\NOTICE.md" DestinationFolder="$(OutDir)data\portraits\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PortraitFiles)" DestinationFolder="$(OutDir)data\portraits\" SkipUnchangedFiles="true" />
+    <MakeDir Directories="$(PluginOutputPath)\data" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <MakeDir Directories="$(PluginOutputPath)\data\portraits" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginOutputPath)\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Copy SourceFiles="Data\objective_locations.jsonc" DestinationFolder="$(PluginOutputPath)\data\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Copy SourceFiles="Data\objective_guides.jsonc" DestinationFolder="$(PluginOutputPath)\data\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins') And !Exists('$(PluginOutputPath)\data\objective_guides.jsonc')" />
+    <Copy SourceFiles="Data\objective_guides_README.md" DestinationFolder="$(PluginOutputPath)\data\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Copy SourceFiles="Data\combat_portraits.jsonc" DestinationFolder="$(PluginOutputPath)\data\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Copy SourceFiles="Data\combat_area_zones.jsonc" DestinationFolder="$(PluginOutputPath)\data\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Copy SourceFiles="Data\weapon_build_recommendations.jsonc" DestinationFolder="$(PluginOutputPath)\data\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Copy SourceFiles="Data\portraits\NOTICE.md" DestinationFolder="$(PluginOutputPath)\data\portraits\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Copy SourceFiles="@(PortraitFiles)" DestinationFolder="$(PluginOutputPath)\data\portraits\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Delete Files="$(GamePath)\BepInEx\plugins\ObjectsPreview.dll" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+  </Target>
+  <ItemGroup>
+    <PortraitFiles Include="Data\portraits\*.png" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

@@ -1,0 +1,194 @@
+--- before/UI/ItemIconCache.cs
++++ UI/ItemIconCache.cs
+@@ -17,15 +17,19 @@
+     {
+         private const int MaxAttempts = 3;
+         private const int RetryDelayMilliseconds = 400;
++        private static readonly TimeSpan FailureCooldown = TimeSpan.FromSeconds(30);
+ 
+         private sealed class RenderRequest
+         {
+             internal string TemplateId;
+             internal int Generation;
+             internal int Attempt;
++            internal Item Instance;
++            internal Action<Sprite> InstanceCallback;
+         }
+ 
+         private static readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
++        private static readonly Dictionary<string, DateTime> FailedUntil = new Dictionary<string, DateTime>();
+ 
+         private static readonly Dictionary<string, List<Action<Sprite>>> PendingByTemplate =
+             new Dictionary<string, List<Action<Sprite>>>();
+@@ -44,6 +48,7 @@
+         {
+             _generation++;
+             Sprites.Clear();
++            FailedUntil.Clear();
+             PendingByTemplate.Clear();
+             InFlight.Clear();
+             PriorityTemplates.Clear();
+@@ -70,17 +75,25 @@
+         {
+             if (string.IsNullOrEmpty(templateId))
+             {
++                InvokeCallback(callback, null);
+                 return;
+             }
+ 
+             Sprite cached;
+             if (TryGet(templateId, out cached))
+             {
+-                if (callback != null)
+-                {
+-                    callback(cached);
+-                }
+-                return;
++                InvokeCallback(callback, cached);
++                return;
++            }
++
++            if (FailedUntil.TryGetValue(templateId, out DateTime retryAt))
++            {
++                if (DateTime.UtcNow < retryAt)
++                {
++                    InvokeCallback(callback, null);
++                    return;
++                }
++                FailedUntil.Remove(templateId);
+             }
+ 
+             if (callback != null)
+@@ -116,6 +129,25 @@
+             ProcessQueue();
+         }
+ 
++        // Custom guns must share the camera queue, but must never populate the
++        // template cache: another objective may need a different build of that gun.
++        internal static void RequestInstance(Item item, Action<Sprite> callback)
++        {
++            if (item == null)
++            {
++                InvokeCallback(callback, null);
++                return;
++            }
++            RenderQueue.AddLast(new RenderRequest
++            {
++                TemplateId = item.TemplateId,
++                Instance = item,
++                InstanceCallback = callback,
++                Generation = _generation
++            });
++            ProcessQueue();
++        }
++
+         private static async void ProcessQueue()
+         {
+             if (_processingQueue)
+@@ -128,18 +160,29 @@
+             {
+                 while (RenderQueue.Count > 0)
+                 {
++                    // Let a complete visible batch enqueue before choosing work,
++                    // and yield even when the game's render task finishes inline.
++                    await Task.Yield();
++                    if (RenderQueue.Count == 0) break;
+                     LinkedListNode<RenderRequest> selected = SelectNextRequest();
+                     RenderRequest request = selected.Value;
+                     RenderQueue.Remove(selected);
+ 
+-                    if (request.Generation != _generation || !InFlight.Contains(request.TemplateId))
++                    if (request.Generation != _generation ||
++                        (request.Instance == null && !InFlight.Contains(request.TemplateId)))
+                     {
+                         continue;
+                     }
+ 
+-                    Sprite sprite = await RenderOnce(request.TemplateId, request.Generation);
++                    Sprite sprite = await RenderOnce(request);
+                     if (request.Generation != _generation)
+                     {
++                        continue;
++                    }
++
++                    if (request.Instance != null)
++                    {
++                        InvokeCallback(request.InstanceCallback, sprite);
+                         continue;
+                     }
+ 
+@@ -170,7 +213,7 @@
+                  node != null;
+                  node = node.Next)
+             {
+-                if (PriorityTemplates.Contains(node.Value.TemplateId))
++                if (node.Value.Instance != null || PriorityTemplates.Contains(node.Value.TemplateId))
+                 {
+                     selected = node;
+                     break;
+@@ -179,17 +222,17 @@
+             return selected;
+         }
+ 
+-        private static async Task<Sprite> RenderOnce(string templateId, int generation)
++        private static async Task<Sprite> RenderOnce(RenderRequest request)
+         {
+             try
+             {
+-                if (generation != _generation)
++                if (request.Generation != _generation)
+                 {
+                     return null;
+                 }
+ 
+                 ItemFactory factory = Singleton<ItemFactory>.Instance;
+-                Item item = factory != null ? factory.GetPresetItem(templateId) : null;
++                Item item = request.Instance ?? (factory != null ? factory.GetPresetItem(request.TemplateId) : null);
+                 if (item == null)
+                 {
+                     return null;
+@@ -200,7 +243,7 @@
+             catch (Exception ex)
+             {
+                 ObjectsPreviewPlugin.LogDebug(
+-                    "Item icon render attempt failed for " + templateId + ": " + ex.Message);
++                    "Item icon render attempt failed for " + request.TemplateId + ": " + ex.Message);
+                 return null;
+             }
+         }
+@@ -228,6 +271,7 @@
+             }
+             else
+             {
++                FailedUntil[templateId] = DateTime.UtcNow + FailureCooldown;
+                 ObjectsPreviewPlugin.LogDebug("Item icon render gave up for template=" + templateId);
+             }
+ 
+@@ -240,14 +284,19 @@
+             PendingByTemplate.Remove(templateId);
+             for (int i = 0; i < callbacks.Count; i++)
+             {
+-                try
+-                {
+-                    callbacks[i](sprite);
+-                }
+-                catch (Exception ex)
+-                {
+-                    ObjectsPreviewPlugin.LogDebug("Unable to apply cached item icon: " + ex.Message);
+-                }
++                InvokeCallback(callbacks[i], sprite);
++            }
++        }
++
++        private static void InvokeCallback(Action<Sprite> callback, Sprite sprite)
++        {
++            try
++            {
++                callback?.Invoke(sprite);
++            }
++            catch (Exception ex)
++            {
++                ObjectsPreviewPlugin.LogDebug("Unable to apply cached item icon: " + ex.Message);
+             }
+         }
+     }

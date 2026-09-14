@@ -1,0 +1,10 @@
+{
+  "Version": "0.20.0.0",
+  "Configuration": "Debug",
+  "Target": "V:\\EFToffline\\EFToffline - 4.1debug\\BepInEx\\plugins\\ObjectsPreview",
+  "Backup": "V:\\EFToffline\\DeveloperMod\\SPT-ObjectsPreview\\artifacts\\backups\\pre-0.20.0-20260912-202325",
+  "Sha256": "19565C4A8DB7AF63F2E98F5BCAF1D85EA16CC52F99FD67097793A76815E64C43",
+  "PreservedFiles": 43,
+  "AssertionsPerConfiguration": 115,
+  "DeployedAt": "2026-09-12T20:23:25.6076204+08:00"
+}

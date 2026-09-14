@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Volcano-ObjectsPreview.Server</AssemblyName>
+    <RootNamespace>ObjectsPreview.Server</RootNamespace>
+    <Version>1.0.0</Version>
+    <SPTRoot Condition="'$(SPTRoot)' == ''">..\..\..\..\EFToffline - 4.1debug</SPTRoot>
+    <ServerModOutput>$(SPTRoot)\SPT_Runtime\user\mods\Volcano-ObjectsPreview</ServerModOutput>
+    <LegacyServerModOutput>$(SPTRoot)\SPT_Runtime\user\mods\ObjectsPreview.Server</LegacyServerModOutput>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="SPTarkov.DI">
+      <HintPath>$(SPTRoot)\SPT_Runtime\SPTarkov.DI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SPTarkov.Server.Core">
+      <HintPath>$(SPTRoot)\SPT_Runtime\SPTarkov.Server.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SemanticVersioning">
+      <HintPath>$(SPTRoot)\SPT_Runtime\SemanticVersioning.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="DeployServerMod" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <MakeDir Directories="$(ServerModOutput)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ServerModOutput)" SkipUnchangedFiles="true" />
+    <Delete Files="$(LegacyServerModOutput)\ObjectsPreview.Server.dll"
+            Condition="Exists('$(LegacyServerModOutput)\ObjectsPreview.Server.dll')" />
+    <Delete Files="$(ServerModOutput)\ObjectsPreview.Server.dll"
+            Condition="Exists('$(ServerModOutput)\ObjectsPreview.Server.dll')" />
+    <Delete Files="$(LegacyServerModOutput)\Volcano-ObjectsPreview.Server.dll"
+            Condition="Exists('$(LegacyServerModOutput)\Volcano-ObjectsPreview.Server.dll')" />
+  </Target>
+</Project>

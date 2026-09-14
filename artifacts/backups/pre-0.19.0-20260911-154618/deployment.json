@@ -1,0 +1,9 @@
+{
+  "Version": "0.19.0.0",
+  "Backup": "V:\\EFToffline\\DeveloperMod\\SPT-ObjectsPreview\\artifacts\\backups\\pre-0.19.0-20260911-154618",
+  "DebugSha256": "6646E4166670BE6A4B6AFA5C327FD16CA3D56E4010863F53AA9635F49A1062FF",
+  "ReleaseSha256": "68554D93E67E4384128946C73EC4C0333E1DB31390E15D78204828085092CA72",
+  "PreservedFiles": 43,
+  "AssertionsPerConfiguration": 102,
+  "DeployedAt": "2026-09-11T15:46:18.2197076+08:00"
+}
