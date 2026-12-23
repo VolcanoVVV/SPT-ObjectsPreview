@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace ObjectsPreview.UI
 {
-    // One large image and four reusable cells, regardless of candidate count.
+    // One large image and two to four reusable cells, regardless of candidate count.
     internal sealed class ItemTooltipCarousel : MonoBehaviour
     {
 #if IL2CPP
@@ -20,6 +20,7 @@ namespace ObjectsPreview.UI
         private TMP_Text _counter;
         private TMP_Text _range;
         private int _index;
+        private int _pageStart = -1;
         private readonly TooltipPageLoadState _load = new TooltipPageLoadState();
 
         internal void Initialize(IList<ObjectiveTooltipVisualPage> items,
@@ -40,12 +41,18 @@ namespace ObjectsPreview.UI
         {
             int start = _index / _icons.Count * _icons.Count;
             int count = Math.Min(_icons.Count, _items.Count - start);
-            int version = _load.Begin(count, Time.unscaledTime, Settings.ItemRotationInterval);
             _title.text = _items[_index].Title;
             _counter.text = (_index + 1) + "/" + _items.Count;
-            _range.text = UnifiedObjectiveTooltip.BuildThumbnailRange(start / _icons.Count, _items.Count);
-            _preview.sprite = null;
-            _preview.enabled = false;
+            _preview.sprite = _items[_index].Sprite;
+            _preview.enabled = _preview.sprite != null;
+            if (start == _pageStart)
+            {
+                _load.RestartInterval(Time.unscaledTime, Settings.ItemRotationInterval);
+                return;
+            }
+            _pageStart = start;
+            int version = _load.Begin(count, Time.unscaledTime, Settings.ItemRotationInterval);
+            _range.text = TooltipLayout.Range(start, _icons.Count, _items.Count);
             for (int slot = 0; slot < _icons.Count; slot++)
             {
                 Image icon = _icons[slot];
@@ -69,13 +76,13 @@ namespace ObjectsPreview.UI
                 }
             }
 
-            // Request only the next four candidates, without retaining UI callbacks.
+            // Request only the next page, without retaining UI callbacks.
             if (_items.Count > _icons.Count)
             {
                 int next = start + _icons.Count;
                 if (next >= _items.Count) next = 0;
                 for (int i = next; i < Math.Min(next + _icons.Count, _items.Count); i++)
-                    ItemIconCache.Request(_items[i].TemplateId, null, false);
+                    if (_items[i].Sprite == null) ItemIconCache.Request(_items[i].TemplateId, null, false);
             }
         }
 

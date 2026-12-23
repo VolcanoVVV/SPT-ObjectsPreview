@@ -26,6 +26,14 @@ namespace ObjectsPreview.UI
             if (--_pending == 0) _nextRotation = now + interval;
         }
 
+        internal void RestartInterval(float now, float interval)
+        {
+            // A timed-out page may still receive a valid icon. Keep its version,
+            // but don't advance all remaining candidates in consecutive frames.
+            _pending = 0;
+            _nextRotation = now + interval;
+        }
+
         internal bool CanAdvance(float now)
         {
             return _pending == 0 ? now >= _nextRotation : now >= _deadline;

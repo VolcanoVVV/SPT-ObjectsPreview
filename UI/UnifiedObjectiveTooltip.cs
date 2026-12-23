@@ -24,7 +24,6 @@ namespace ObjectsPreview.UI
     /// </summary>
     internal static class UnifiedObjectiveTooltip
     {
-        private const float Width = 680f;
         private const float VisualWidth = 180f;
         private const float MinimumHeight = 112f;
         private const float MaximumHeight = 620f;
@@ -34,7 +33,6 @@ namespace ObjectsPreview.UI
         private const float FirRowHeight = 30f;
         private const float StatusRowHeight = 30f;
         private const float ThumbnailStripHeight = 116f;
-        private const int ThumbnailsPerPage = 4;
         internal const string FirRequirementToken = "{OBJECTS_PREVIEW_FIR_REQUIREMENT}";
         private const string StatusEffectTokenPrefix = "{OBJECTS_PREVIEW_STATUS_EFFECT:";
         private const string StatusBuffTokenPrefix = "{OBJECTS_PREVIEW_STATUS_BUFF:";
@@ -116,11 +114,6 @@ namespace ObjectsPreview.UI
                 statusRows.Count > 0,
                 out string titleText,
                 out string bodyText);
-            float extraRowsHeight =
-                (showFirRequirement ? FirRowHeight : 0f) +
-                statusRows.Count * StatusRowHeight;
-            float thumbnailHeight = showThumbnailStrip ? ThumbnailStripHeight : 0f;
-            float height = CalculateHeight(bodyText, extraRowsHeight + thumbnailHeight);
             Sprite previewSprite = ResolvePreviewSprite(anchor);
             var visualPages = new List<ObjectiveTooltipVisualPage>();
             if (suppliedVisualPages != null)
@@ -149,47 +142,119 @@ namespace ObjectsPreview.UI
                 FirIconResolver.TryGetSprite(out firSprite);
             }
             bool hasVisual = previewSprite != null || visualPages.Count > 0;
-            if (visualPages.Exists(page => page.MapArea != null))
-            {
-                height = Mathf.Max(height, 300f);
-            }
-            height = ClampHeightToViewport(height, canvas, MinimumHeight);
-            float contentLeft = hasVisual ? VisualWidth + 28f : HorizontalPadding;
-
-            _current = RuntimeApi.Create(
-                "ObjectsPreview.UnifiedTooltip",
-                typeof(RectTransform),
-                typeof(CanvasRenderer),
-                typeof(Image),
-                typeof(Outline),
-                typeof(CanvasGroup),
-                typeof(TooltipPointerFollower));
-            _current.transform.SetParent(canvas.transform, false);
-            _current.transform.SetAsLastSibling();
-
-            RectTransform panel = (RectTransform)_current.transform;
-            panel.anchorMin = new Vector2(0.5f, 0.5f);
-            panel.anchorMax = new Vector2(0.5f, 0.5f);
-            panel.pivot = new Vector2(0f, 1f);
-            panel.sizeDelta = new Vector2(Width, height);
-
-            Image background = _current.GetComponent<Image>();
-            background.color = new Color(0.055f, 0.06f, 0.06f, 0.985f);
-            background.raycastTarget = false;
-
-            Outline outline = _current.GetComponent<Outline>();
-            outline.effectColor = new Color(0.52f, 0.50f, 0.42f, 0.95f);
-            outline.effectDistance = new Vector2(1f, -1f);
-
-            CanvasGroup group = _current.GetComponent<CanvasGroup>();
-            group.interactable = false;
-            group.blocksRaycasts = false;
-
-            TMP_FontAsset font = styleSource != null ? styleSource.font : null;
-            var visualObjects = new List<GameObject>();
-            TMP_Text visualCounter = null;
             bool itemCarousel = showThumbnailStrip && visualPages.Count > 1 &&
                 visualPages.TrueForAll(page => !string.IsNullOrEmpty(page.TemplateId));
+            float thumbnailHeight = itemCarousel ? ThumbnailStripHeight : 0f;
+            float contentLeft = hasVisual ? VisualWidth + 28f : HorizontalPadding;
+            Vector2 available = TooltipFrame.Available(canvas);
+            float width = TooltipLayout.Width(available.x, hasVisual ? 496f : 340f);
+            float bodyWidth = width - contentLeft - HorizontalPadding;
+            _current = TooltipFrame.Create("ObjectsPreview.UnifiedTooltip", canvas);
+            var panel = (RectTransform)_current.transform;
+            TMP_FontAsset font = styleSource != null ? styleSource.font : null;
+            RectTransform contentRoot = CreateRect("Content", panel);
+            if (showFirRequirement)
+            {
+                RectTransform firRow = CreateRect("FirRequirement", contentRoot);
+                firRow.anchorMin = new Vector2(0f, 1f);
+                firRow.anchorMax = new Vector2(1f, 1f);
+                firRow.pivot = new Vector2(0.5f, 1f);
+                firRow.offsetMin = new Vector2(0f, -FirRowHeight);
+                firRow.offsetMax = Vector2.zero;
+
+                TMP_Text firText = CreateText(
+                    "FirText",
+                    firRow,
+                    font,
+                    TextAlignmentOptions.MidlineLeft,
+                    17f,
+                    new Color(0.90f, 0.90f, 0.87f));
+                firText.rectTransform.anchorMin = Vector2.zero;
+                firText.rectTransform.anchorMax = Vector2.one;
+                firText.rectTransform.offsetMin = Vector2.zero;
+                firText.rectTransform.offsetMax = new Vector2(-28f, 0f);
+                firText.text = "战局中发现物";
+
+                if (firSprite != null)
+                {
+                    Image firDetailIcon = CreateImage("FirDetailIcon", firRow);
+                    firDetailIcon.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+                    firDetailIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                    firDetailIcon.rectTransform.pivot = new Vector2(0f, 0.5f);
+                    firDetailIcon.rectTransform.sizeDelta = new Vector2(22f, 22f);
+                    firDetailIcon.rectTransform.anchoredPosition = new Vector2(116f, 0f);
+                    firDetailIcon.sprite = firSprite;
+                    firDetailIcon.color = Color.white;
+                    firDetailIcon.preserveAspect = true;
+                }
+            }
+
+            float completedRowsHeight = showFirRequirement ? FirRowHeight : 0f;
+            for (int statusIndex = 0; statusIndex < statusRows.Count; statusIndex++)
+            {
+                StructuredStatusRow descriptor = statusRows[statusIndex];
+                RectTransform statusRow = CreateRect("Status." + descriptor.Kind, contentRoot);
+                statusRow.anchorMin = new Vector2(0f, 1f);
+                statusRow.anchorMax = new Vector2(1f, 1f);
+                statusRow.pivot = new Vector2(0.5f, 1f);
+                statusRow.offsetMax = new Vector2(0f, -completedRowsHeight);
+
+                TMP_Text statusText = CreateText(
+                    "StatusText",
+                    statusRow,
+                    font,
+                    TextAlignmentOptions.MidlineLeft,
+                    17f,
+                    new Color(0.90f, 0.90f, 0.87f));
+                statusText.rectTransform.anchorMin = Vector2.zero;
+                statusText.rectTransform.anchorMax = Vector2.one;
+                statusText.rectTransform.offsetMin = Vector2.zero;
+                statusText.rectTransform.offsetMax = new Vector2(-30f, 0f);
+                statusText.text = descriptor.DisplayText;
+                float rowHeight = Mathf.Max(StatusRowHeight, TooltipFrame.Measure(statusText, bodyWidth - 30f));
+                statusRow.offsetMin = new Vector2(0f, -completedRowsHeight - rowHeight);
+
+                if (TryResolveStatusRowSprite(
+                    descriptor,
+                    previewSprite,
+                    out Sprite statusSprite))
+                {
+                    Image effectIcon = CreateImage("NativeEffectIcon", statusRow);
+                    effectIcon.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+                    effectIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                    effectIcon.rectTransform.pivot = new Vector2(0f, 0.5f);
+                    effectIcon.rectTransform.sizeDelta = new Vector2(24f, 24f);
+                    float textWidth = statusText.GetPreferredValues(statusText.text).x;
+                    effectIcon.rectTransform.anchoredPosition = new Vector2(Mathf.Min(textWidth + 7f, bodyWidth - 24f), 0f);
+                    effectIcon.sprite = statusSprite;
+                    effectIcon.color = Color.white;
+                    effectIcon.preserveAspect = true;
+                }
+
+                completedRowsHeight += rowHeight;
+            }
+
+            float contentHeight = completedRowsHeight;
+            if (!string.IsNullOrEmpty(bodyText))
+            {
+                TMP_Text body = CreateText("Text", contentRoot, font, TextAlignmentOptions.TopLeft,
+                    17f, new Color(0.90f, 0.90f, 0.87f));
+                body.text = bodyText;
+                body.rectTransform.anchorMin = Vector2.zero;
+                body.rectTransform.anchorMax = Vector2.one;
+                body.rectTransform.offsetMin = Vector2.zero;
+                body.rectTransform.offsetMax = new Vector2(0f, -completedRowsHeight);
+                contentHeight += TooltipFrame.Measure(body, bodyWidth);
+            }
+            float top = HeaderHeight + 10f;
+            float bottom = BottomPadding + thumbnailHeight;
+            float minimum = visualPages.Exists(page => page.MapArea != null) ? 300f : MinimumHeight + thumbnailHeight;
+            float height = TooltipLayout.Height(Mathf.Min(MaximumHeight, top + bottom + contentHeight),
+                available.y, minimum);
+            TooltipFrame.Size(panel, canvas, width, height);
+            TooltipFrame.Clip(panel, contentRoot, contentHeight, contentLeft, HorizontalPadding, top, bottom);
+            var visualObjects = new List<GameObject>();
+            TMP_Text visualCounter = null;
             Image itemPreview = null;
             if (hasVisual)
             {
@@ -304,119 +369,6 @@ namespace ObjectsPreview.UI
             divider.rectTransform.pivot = new Vector2(0.5f, 1f);
             divider.rectTransform.offsetMin = new Vector2(contentLeft, -HeaderHeight - 1f);
             divider.rectTransform.offsetMax = new Vector2(-HorizontalPadding, -HeaderHeight + 1f);
-
-            if (showFirRequirement)
-            {
-                RectTransform firRow = CreateRect("FirRequirement", panel);
-                firRow.anchorMin = new Vector2(0f, 1f);
-                firRow.anchorMax = new Vector2(1f, 1f);
-                firRow.pivot = new Vector2(0.5f, 1f);
-                firRow.offsetMin = new Vector2(
-                    contentLeft,
-                    -HeaderHeight - 8f - FirRowHeight);
-                firRow.offsetMax = new Vector2(
-                    -HorizontalPadding,
-                    -HeaderHeight - 8f);
-
-                TMP_Text firText = CreateText(
-                    "FirText",
-                    firRow,
-                    font,
-                    TextAlignmentOptions.MidlineLeft,
-                    17f,
-                    new Color(0.90f, 0.90f, 0.87f));
-                firText.rectTransform.anchorMin = Vector2.zero;
-                firText.rectTransform.anchorMax = Vector2.one;
-                firText.rectTransform.offsetMin = Vector2.zero;
-                firText.rectTransform.offsetMax = new Vector2(-28f, 0f);
-                firText.text = "战局中发现物";
-
-                if (firSprite != null)
-                {
-                    Image firDetailIcon = CreateImage("FirDetailIcon", firRow);
-                    firDetailIcon.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-                    firDetailIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                    firDetailIcon.rectTransform.pivot = new Vector2(0f, 0.5f);
-                    firDetailIcon.rectTransform.sizeDelta = new Vector2(22f, 22f);
-                    firDetailIcon.rectTransform.anchoredPosition = new Vector2(116f, 0f);
-                    firDetailIcon.sprite = firSprite;
-                    firDetailIcon.color = Color.white;
-                    firDetailIcon.preserveAspect = true;
-                }
-            }
-
-            float completedRowsHeight = showFirRequirement ? FirRowHeight : 0f;
-            for (int statusIndex = 0; statusIndex < statusRows.Count; statusIndex++)
-            {
-                StructuredStatusRow descriptor = statusRows[statusIndex];
-                RectTransform statusRow = CreateRect("Status." + descriptor.Kind, panel);
-                statusRow.anchorMin = new Vector2(0f, 1f);
-                statusRow.anchorMax = new Vector2(1f, 1f);
-                statusRow.pivot = new Vector2(0.5f, 1f);
-                statusRow.offsetMin = new Vector2(
-                    contentLeft,
-                    -HeaderHeight - 8f - completedRowsHeight - StatusRowHeight);
-                statusRow.offsetMax = new Vector2(
-                    -HorizontalPadding,
-                    -HeaderHeight - 8f - completedRowsHeight);
-
-                TMP_Text statusText = CreateText(
-                    "StatusText",
-                    statusRow,
-                    font,
-                    TextAlignmentOptions.MidlineLeft,
-                    17f,
-                    new Color(0.90f, 0.90f, 0.87f));
-                statusText.rectTransform.anchorMin = Vector2.zero;
-                statusText.rectTransform.anchorMax = Vector2.one;
-                statusText.rectTransform.offsetMin = Vector2.zero;
-                statusText.rectTransform.offsetMax = new Vector2(-30f, 0f);
-                statusText.text = descriptor.DisplayText;
-
-                if (TryResolveStatusRowSprite(
-                    descriptor,
-                    previewSprite,
-                    out Sprite statusSprite))
-                {
-                    Image effectIcon = CreateImage("NativeEffectIcon", statusRow);
-                    effectIcon.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-                    effectIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                    effectIcon.rectTransform.pivot = new Vector2(0f, 0.5f);
-                    effectIcon.rectTransform.sizeDelta = new Vector2(24f, 24f);
-                    float textWidth = statusText.GetPreferredValues(statusText.text).x;
-                    effectIcon.rectTransform.anchoredPosition = new Vector2(textWidth + 7f, 0f);
-                    effectIcon.sprite = statusSprite;
-                    effectIcon.color = Color.white;
-                    effectIcon.preserveAspect = true;
-                }
-
-                completedRowsHeight += StatusRowHeight;
-            }
-
-            if (!string.IsNullOrEmpty(bodyText))
-            {
-                TMP_Text body = CreateText(
-                    "Text",
-                    panel,
-                    font,
-                    TextAlignmentOptions.TopLeft,
-                    17f,
-                    new Color(0.90f, 0.90f, 0.87f));
-                body.enableWordWrapping = true;
-                body.overflowMode = TextOverflowModes.Ellipsis;
-                body.rectTransform.anchorMin = Vector2.zero;
-                body.rectTransform.anchorMax = Vector2.one;
-                body.rectTransform.offsetMin = new Vector2(
-                    contentLeft,
-                    BottomPadding + thumbnailHeight);
-                body.rectTransform.offsetMax = new Vector2(
-                    -HorizontalPadding,
-                    -HeaderHeight - 10f - extraRowsHeight);
-                body.text = bodyText;
-            }
-
-            PositionNearPointer(panel, canvas);
-            _current.GetComponent<TooltipPointerFollower>().Initialize(panel, canvas);
         }
 
         private static void CreateThumbnailStrip(
@@ -462,9 +414,10 @@ namespace ObjectsPreview.UI
             var icons = new List<Image>();
             var names = new List<TMP_Text>();
             const float gap = 5f;
-            float cellWidth = (Width - contentLeft - HorizontalPadding -
-                gap * (ThumbnailsPerPage - 1)) / ThumbnailsPerPage;
-            for (int slot = 0; slot < ThumbnailsPerPage; slot++)
+            float available = panel.sizeDelta.x - contentLeft - HorizontalPadding;
+            int columns = TooltipLayout.Columns(available);
+            float cellWidth = (available - gap * (columns - 1)) / columns;
+            for (int slot = 0; slot < columns; slot++)
             {
                 Image background = CreateImage("Thumbnail." + slot, strip);
                 RectTransform cell = background.rectTransform;
@@ -498,13 +451,6 @@ namespace ObjectsPreview.UI
             if (preview != null)
                 _current.AddComponent<ItemTooltipCarousel>().Initialize(
                     pages, icons, names, preview, title, counter, range);
-        }
-
-        internal static string BuildThumbnailRange(int pageIndex, int itemCount)
-        {
-            int start = pageIndex * ThumbnailsPerPage + 1;
-            int end = Math.Min(itemCount, start + ThumbnailsPerPage - 1);
-            return string.Format("{0}–{1}/{2}", start, end, itemCount);
         }
 
         internal static void Hide()
@@ -644,45 +590,6 @@ namespace ObjectsPreview.UI
             }
         }
 
-        private static float CalculateHeight(string body, float extraRowsHeight)
-        {
-            if (string.IsNullOrEmpty(body))
-            {
-                return Mathf.Min(MaximumHeight, MinimumHeight + extraRowsHeight);
-            }
-
-            string[] lines = body.Replace("\r", string.Empty).Split('\n');
-            int visualLines = 0;
-            for (int i = 0; i < lines.Length; i++)
-            {
-                // Rough wrapping estimate for the 544px body width. TMP performs the
-                // final wrapping; this only determines a stable panel height.
-                visualLines += Math.Max(1, (lines[i].Length + 37) / 38);
-            }
-            float baseHeight = Mathf.Clamp(
-                HeaderHeight + BottomPadding + 16f + visualLines * 23f,
-                MinimumHeight,
-                MaximumHeight);
-            return Mathf.Min(MaximumHeight, baseHeight + extraRowsHeight);
-        }
-
-        internal static float ClampHeightToViewport(
-            float requestedHeight,
-            Canvas canvas,
-            float minimumHeight)
-        {
-            if (canvas == null)
-            {
-                return Mathf.Max(minimumHeight, requestedHeight);
-            }
-            float scaleFactor = Mathf.Max(0.01f, canvas.scaleFactor);
-            float available = canvas.pixelRect.height / scaleFactor - 24f;
-            return Mathf.Clamp(
-                requestedHeight,
-                Mathf.Min(minimumHeight, available),
-                Mathf.Max(minimumHeight, available));
-        }
-
         private static TMP_Text CreateText(
             string name,
             Transform parent,
@@ -755,63 +662,6 @@ namespace ObjectsPreview.UI
                 : null;
         }
 
-        internal static void PositionNearPointer(RectTransform panel, Canvas canvas)
-        {
-            Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            RectTransform parent = panel != null ? panel.parent as RectTransform : null;
-            if (panel == null || parent == null)
-            {
-                return;
-            }
-
-            var corners = new Vector3[4];
-            panel.GetWorldCorners(corners);
-            Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
-            Vector2 topLeft = RectTransformUtility.WorldToScreenPoint(camera, corners[1]);
-            Vector2 topRight = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
-            float panelWidth = Mathf.Abs(topRight.x - topLeft.x);
-            float panelHeight = Mathf.Abs(topLeft.y - bottomLeft.y);
-            if (panelWidth <= 0.01f || panelHeight <= 0.01f)
-            {
-                return;
-            }
-
-            const float pointerGap = 10f;
-            const float margin = 8f;
-            Rect viewport = canvas.pixelRect;
-            if (viewport.width <= 0f || viewport.height <= 0f)
-            {
-                viewport = new Rect(0f, 0f, Screen.width, Screen.height);
-            }
-
-            Vector2 pointer = Input.mousePosition;
-            float left = pointer.x + pointerGap;
-            float top = pointer.y + pointerGap + panelHeight;
-            if (left + panelWidth > viewport.xMax - margin)
-            {
-                left = pointer.x - pointerGap - panelWidth;
-            }
-            if (top > viewport.yMax - margin)
-            {
-                top = pointer.y - pointerGap;
-            }
-
-            float minimumLeft = viewport.xMin + margin;
-            float maximumLeft = Mathf.Max(minimumLeft, viewport.xMax - margin - panelWidth);
-            float minimumTop = viewport.yMin + margin + panelHeight;
-            float maximumTop = Mathf.Max(minimumTop, viewport.yMax - margin);
-            left = Mathf.Clamp(left, minimumLeft, maximumLeft);
-            top = Mathf.Clamp(top, minimumTop, maximumTop);
-
-            if (RectTransformUtility.ScreenPointToWorldPointInRectangle(
-                parent,
-                new Vector2(left, top),
-                camera,
-                out Vector3 worldPoint))
-            {
-                panel.position = worldPoint;
-            }
-        }
     }
 
     internal sealed class ObjectiveTooltipVisualRotator : MonoBehaviour
@@ -865,26 +715,4 @@ namespace ObjectsPreview.UI
         }
     }
 
-    internal sealed class TooltipPointerFollower : MonoBehaviour
-    {
-#if IL2CPP
-        public TooltipPointerFollower(System.IntPtr pointer) : base(pointer) { }
-#endif
-        private RectTransform _panel;
-        private Canvas _canvas;
-
-        internal void Initialize(RectTransform panel, Canvas canvas)
-        {
-            _panel = panel;
-            _canvas = canvas;
-        }
-
-        private void LateUpdate()
-        {
-            if (_panel != null && _canvas != null)
-            {
-                UnifiedObjectiveTooltip.PositionNearPointer(_panel, _canvas);
-            }
-        }
-    }
 }

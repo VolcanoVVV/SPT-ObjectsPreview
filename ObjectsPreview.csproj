@@ -54,7 +54,7 @@
     <Compile Include="Conditions\ConditionTemplateRegistry.cs" />
     <Compile Include="Conditions\ObjectiveClassifier.cs" />
     <Compile Include="Conditions\SpatialObjectiveResolver.cs" />
-    <Compile Include="Integrations\DynamicMapsBridge.cs" />
+    <Compile Include="Integrations\DynamicMaps*.cs" />
     <Compile Include="Integrations\ExtractionPreviewProvider.cs" />
     <Compile Include="Integrations\ObjectiveNavigationBridge.cs" />
     <Compile Include="Integrations\AreaGeometryProvider.cs" />
@@ -86,6 +86,7 @@
     <Compile Include="UI\ArenaObjectiveFormatter.cs" />
     <Compile Include="UI\StatusObjectiveFormatter.cs" />
     <Compile Include="UI\ItemIconCache.cs" />
+    <Compile Include="UI\TooltipLayout.cs" />
     <Compile Include="UI\TooltipPageLoadState.cs" />
     <Compile Include="UI\ItemTooltipCarousel.cs" />
     <Compile Include="UI\ItemRequirementFormatter.cs" />
@@ -93,7 +94,7 @@
     <Compile Include="UI\ObjectiveCompositionFormatter.cs" />
     <Compile Include="UI\AreaMapPreviewFactory.cs" />
     <Compile Include="UI\AreaObjectiveTooltip.cs" />
-    <Compile Include="UI\ObjectivePreviewController.cs" />
+    <Compile Include="UI\ObjectivePreviewController*.cs" />
     <Compile Include="ObjectsPreviewPlugin.cs" />
     <Compile Include="Settings.cs" />
     <Compile Include="RuntimeApi.cs" />

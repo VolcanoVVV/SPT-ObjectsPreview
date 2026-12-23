@@ -35,25 +35,12 @@ namespace ObjectsPreview.UI
                 return;
             }
 
-            _current = RuntimeApi.Create(
-                "ObjectsPreview.AreaObjectiveTooltip",
-                typeof(RectTransform),
-                typeof(CanvasRenderer),
-                typeof(Image),
-                typeof(Outline),
-                typeof(CanvasGroup),
-                typeof(AreaObjectiveTooltipView),
-                typeof(TooltipPointerFollower));
-            _current.transform.SetParent(canvas.transform, false);
-            _current.transform.SetAsLastSibling();
-            _current.GetComponent<AreaObjectiveTooltipView>().Initialize(
+            _current = TooltipFrame.Create("ObjectsPreview.AreaObjectiveTooltip", canvas);
+            _current.AddComponent<AreaObjectiveTooltipView>().Initialize(
                 content,
                 styleSource,
                 conditionIcon,
                 areas);
-            _current.GetComponent<TooltipPointerFollower>().Initialize(
-                _current.transform as RectTransform,
-                canvas);
         }
 
         internal static void Hide()
@@ -77,7 +64,6 @@ namespace ObjectsPreview.UI
 #if IL2CPP
             public AreaObjectiveTooltipView(System.IntPtr pointer) : base(pointer) { }
 #endif
-            private const float Width = 680f;
             private const float Height = 440f;
             private const float VisualWidth = 240f;
             private readonly List<GameObject> _pages = new List<GameObject>();
@@ -91,25 +77,11 @@ namespace ObjectsPreview.UI
                 IList<ObjectiveAreaPreview> areas)
             {
                 RectTransform panel = transform as RectTransform;
-                panel.anchorMin = new Vector2(0.5f, 0.5f);
-                panel.anchorMax = new Vector2(0.5f, 0.5f);
-                panel.pivot = new Vector2(0f, 1f);
                 Canvas canvas = GetComponentInParent<Canvas>();
-                float panelHeight = UnifiedObjectiveTooltip.ClampHeightToViewport(
-                    Height,
-                    canvas,
-                    300f);
-                panel.sizeDelta = new Vector2(Width, panelHeight);
-
-                Image background = GetComponent<Image>();
-                background.color = new Color(0.055f, 0.06f, 0.06f, 0.985f);
-                background.raycastTarget = false;
-                Outline outline = GetComponent<Outline>();
-                outline.effectColor = new Color(0.52f, 0.50f, 0.42f, 0.95f);
-                outline.effectDistance = new Vector2(1f, -1f);
-                CanvasGroup group = GetComponent<CanvasGroup>();
-                group.interactable = false;
-                group.blocksRaycasts = false;
+                Vector2 available = TooltipFrame.Available(canvas);
+                float width = TooltipLayout.Width(available.x, 550f);
+                float panelHeight = TooltipLayout.Height(Height, available.y, 300f);
+                TooltipFrame.Size(panel, canvas, width, panelHeight);
 
                 TMP_FontAsset font = styleSource != null ? styleSource.font : null;
                 RectTransform visualRoot = CreateRect("Visual", panel);
@@ -222,13 +194,9 @@ namespace ObjectsPreview.UI
                     TextAlignmentOptions.TopLeft,
                     17f,
                     new Color(0.90f, 0.90f, 0.87f));
-                body.rectTransform.anchorMin = Vector2.zero;
-                body.rectTransform.anchorMax = Vector2.one;
-                body.rectTransform.offsetMin = Vector2.zero;
-                body.rectTransform.offsetMax = new Vector2(0f, -56f);
-                body.enableWordWrapping = true;
-                body.overflowMode = TextOverflowModes.Ellipsis;
                 body.text = bodyText;
+                float textHeight = TooltipFrame.Measure(body, details.rect.width);
+                TooltipFrame.Clip(details, body.rectTransform, textHeight, 0f, 0f, 56f, 0f);
             }
 
             private void Update()

@@ -42,27 +42,14 @@ namespace ObjectsPreview.UI
                 return;
             }
 
-            _current = RuntimeApi.Create(
-                "ObjectsPreview.CombatTooltip",
-                typeof(RectTransform),
-                typeof(CanvasRenderer),
-                typeof(Image),
-                typeof(Outline),
-                typeof(CanvasGroup),
-                typeof(CombatTooltipView),
-                typeof(TooltipPointerFollower));
-            _current.transform.SetParent(canvas.transform, false);
-            _current.transform.SetAsLastSibling();
-            _current.GetComponent<CombatTooltipView>().Initialize(
+            _current = TooltipFrame.Create("ObjectsPreview.CombatTooltip", canvas);
+            _current.AddComponent<CombatTooltipView>().Initialize(
                 model,
                 styleSource,
                 anchor,
                 canvas,
                 inventory,
                 conditionIcon);
-            _current.GetComponent<TooltipPointerFollower>().Initialize(
-                _current.transform as RectTransform,
-                canvas);
         }
 
         internal static void Hide()
@@ -96,7 +83,6 @@ namespace ObjectsPreview.UI
 #if IL2CPP
             public CombatTooltipView(System.IntPtr pointer) : base(pointer) { }
 #endif
-            private const float Width = 680f;
             private const float Height = 440f;
             private const float VisualWidth = 225f;
             private const int WeaponSlotCount = 4;
@@ -193,28 +179,12 @@ namespace ObjectsPreview.UI
                     (hasWeaponMods ? 1 : 0) +
                     (hasEquipment ? 1 : 0);
                 float panelHeight = Height + Math.Max(0, requirementRows - 1) * RequirementRowHeight;
-                panelHeight = UnifiedObjectiveTooltip.ClampHeightToViewport(
-                    panelHeight,
-                    canvas,
-                    Height);
-
+                Vector2 available = TooltipFrame.Available(canvas);
+                float width = TooltipLayout.Width(available.x, 660f);
+                float minimum = 300f + Math.Max(0, requirementRows - 1) * RequirementRowHeight;
+                panelHeight = TooltipLayout.Height(panelHeight, available.y, minimum);
                 RectTransform panel = transform as RectTransform;
-                panel.anchorMin = new Vector2(0.5f, 0.5f);
-                panel.anchorMax = new Vector2(0.5f, 0.5f);
-                panel.pivot = new Vector2(0f, 1f);
-                panel.sizeDelta = new Vector2(Width, panelHeight);
-
-                Image background = GetComponent<Image>();
-                background.color = new Color(0.055f, 0.06f, 0.06f, 0.985f);
-                background.raycastTarget = false;
-
-                Outline outline = GetComponent<Outline>();
-                outline.effectColor = new Color(0.52f, 0.50f, 0.42f, 0.95f);
-                outline.effectDistance = new Vector2(1f, -1f);
-
-                CanvasGroup group = GetComponent<CanvasGroup>();
-                group.interactable = false;
-                group.blocksRaycasts = false;
+                TooltipFrame.Size(panel, canvas, width, panelHeight);
 
                 bool isShot = model.Kind == ObjectivePreviewKind.Shot;
                 RectTransform visualRoot = CreateRect("Visual", panel);
@@ -404,15 +374,10 @@ namespace ObjectsPreview.UI
                     TextAlignmentOptions.TopLeft,
                     17f,
                     new Color(0.90f, 0.90f, 0.87f));
-                details.enableWordWrapping = true;
-                details.overflowMode = TextOverflowModes.Ellipsis;
-                details.rectTransform.anchorMin = new Vector2(0f, 0f);
-                details.rectTransform.anchorMax = new Vector2(1f, 1f);
-                details.rectTransform.offsetMin = new Vector2(
-                    0f,
-                    12f + requirementRows * RequirementRowHeight);
-                details.rectTransform.offsetMax = new Vector2(0f, -86f);
                 details.text = BuildDetails(model);
+                float textHeight = TooltipFrame.Measure(details, detailsRoot.rect.width);
+                TooltipFrame.Clip(detailsRoot, details.rectTransform, textHeight,
+                    0f, 0f, 86f, 12f + requirementRows * RequirementRowHeight);
                 CreateInlineStatusIcons(details, model.Status);
 
                 float weaponBottom = (hasWeaponMods ? RequirementRowHeight : 0f) +
@@ -420,7 +385,6 @@ namespace ObjectsPreview.UI
                 CreateWeaponRow(model, detailsRoot, weaponBottom);
                 CreateWeaponModRow(detailsRoot, hasEquipment ? RequirementRowHeight : 0f);
                 CreateEquipmentRow(detailsRoot);
-                PositionNearPointer(panel, canvas);
             }
 
             private static Vector2 GetCrispNativeIconSize(Sprite sprite)
@@ -2074,11 +2038,6 @@ namespace ObjectsPreview.UI
                 rect.anchorMax = Vector2.one;
                 rect.offsetMin = new Vector2(inset, inset);
                 rect.offsetMax = new Vector2(-inset, -inset);
-            }
-
-            private static void PositionNearPointer(RectTransform panel, Canvas canvas)
-            {
-                UnifiedObjectiveTooltip.PositionNearPointer(panel, canvas);
             }
 
             private static string JoinBodyParts(IList<string> parts)

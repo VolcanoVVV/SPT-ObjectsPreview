@@ -69,10 +69,10 @@ try {
         Check (Call 'Conditions.ConditionTemplateRegistry' 'IsKnownType' @($typeName)) "condition template registered: $typeName"
     }
     $classifierSource = Get-Content -Raw (Join-Path $project 'Conditions/ObjectiveClassifier.cs')
-    $dynamicMapSource = Get-Content -Raw (Join-Path $project 'Integrations/DynamicMapsBridge.cs')
+    $dynamicMapSource = (Get-Content -Raw (Join-Path $project 'Integrations/DynamicMapsBridge*.cs')) -join [Environment]::NewLine
     $staticLocationSource = Get-Content -Raw (Join-Path $project 'Integrations/StaticObjectiveLocationProvider.cs')
     Check (-not ($classifierSource + $dynamicMapSource + $staticLocationSource).Contains('.ChildConditions')) 'quest traversal avoids broken SPT ChildConditions reflection property'
-    $controllerSource = Get-Content -Raw (Join-Path $project 'UI/ObjectivePreviewController.cs')
+    $controllerSource = (Get-Content -Raw (Join-Path $project 'UI/ObjectivePreviewController*.cs')) -join [Environment]::NewLine
     Check ($controllerSource.Contains('BuildComposedTooltip')) 'non-combat tooltip presentation passes through composition layer'
 
     $compositionModel = NewInternal 'Models.ObjectivePreviewModel'
@@ -430,9 +430,11 @@ try {
     # Uninitialized managed shell: rejected before touching any Unity native object.
     $controller = [Runtime.Serialization.FormatterServices]::GetUninitializedObject((GetInternalType 'UI.ObjectivePreviewController'))
     SetField $controller '_bindVersion' 2
-    SetField $controller '_killIconPending' $true
-    $controller.GetType().GetMethod('OnKillIconLoaded', $flags).Invoke($controller, @($null, 1))
-    Check (Field $controller '_killIconPending') 'rebound controller rejects late previous binding'
+    $combatRenderer = Property $controller 'CombatView'
+    $itemRenderer = Property $controller 'ItemView'
+    SetField $combatRenderer '_killIconPending' $true
+    $combatRenderer.GetType().GetMethod('OnKillIconLoaded', $flags).Invoke($combatRenderer, @($null, 1))
+    Check (Field $combatRenderer '_killIconPending') 'rebound controller rejects late previous binding'
 
     # Linked quest rows for the same trader must join one avatar request instead
     # of racing several GetAvatar calls and leaving some rows on a text fallback.
@@ -535,7 +537,7 @@ try {
             'fallback' { Check ($description.Contains('原始任务说明') -and $description.Contains('任务后备')) 'quest-level guide fallback' }
         }
         SetField $controller '_model' $model
-        $suffix = $controller.GetType().GetMethod('ItemDescriptionSuffix', $flags).Invoke($controller, @())
+        $suffix = $itemRenderer.GetType().GetMethod('ItemDescriptionSuffix', $flags).Invoke($itemRenderer, @())
         Check ($suffix -eq ("`n`n" + $description)) "item/assembly description output: $id"
     }
     # Use .NET Framework for the real Harmony logger's old/new positive control.
@@ -589,8 +591,8 @@ public class ReflectionFixture : ReflectionBaseFixture {
     Check ($diagnosis.Contains('推荐预览配件：1/5')) 'diagnosis includes installed/required counts'
     foreach ($reason in $reasons) { Check ($diagnosis.Contains($reason)) "diagnosis distinguishes $reason" }
     Check ($diagnosis.Contains('配件名称-part0') -and $diagnosis.Contains('能否提交仍以任务条件检查为准')) 'diagnosis localizes part names and explains scope'
-    SetField $controller '_weaponBuildReport' $report
-    $suffix = $controller.GetType().GetMethod('WeaponBuildDiagnosticsSuffix', $flags).Invoke($controller, @())
+    SetField $itemRenderer '_weaponBuildReport' $report
+    $suffix = $itemRenderer.GetType().GetMethod('WeaponBuildDiagnosticsSuffix', $flags).Invoke($itemRenderer, @())
     Check ($suffix.Contains('推荐预览配件：1/5')) 'controller includes report in item and gear tooltips'
     (Field $report 'Issues').Clear()
     SetField $report 'InstalledCount' 5

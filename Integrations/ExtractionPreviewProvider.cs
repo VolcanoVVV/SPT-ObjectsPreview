@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 
 namespace ObjectsPreview.Integrations
@@ -96,7 +95,7 @@ namespace ObjectsPreview.Integrations
 
         private static object Read(object source, string name)
         {
-            return source?.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance)?.GetValue(source, null);
+            return DynamicMapsApi.Read(source, name);
         }
     }
 }

@@ -48,6 +48,69 @@ try {
     foreach ($t in $components) {
         Assert-Contract ($null -ne $t.GetConstructor([type[]]@([IntPtr]))) "native pointer constructor for $t"
     }
+    # Test layout in canvas units, independent of Unity's native screen and text engine.
+    $layout = $client.GetType('ObjectsPreview.UI.TooltipLayout',$true)
+    foreach ($size in @(@(300,180),@(520,400),@(1280,720),@(2560,1440))) {
+        $w = [single]$size[0]
+        $h = [single]$size[1]
+        foreach ($minimum in 496,550,660) {
+            $width = $layout.GetMethod('Width',$flags).Invoke($null,@($w,[single]$minimum))
+            $height = $layout.GetMethod('Height',$flags).Invoke($null,@([single]660,$h,[single]520))
+            $scale = $layout.GetMethod('Fit',$flags).Invoke($null,@($width,$height,$w,$h))
+            Assert-Contract ($width -ge $minimum -and $height -ge 520 -and $scale -gt 0 -and
+                $width*$scale -le $w+0.01 -and $height*$scale -le $h+0.01) "fit $minimum panel inside $w x $h"
+        }
+    }
+    foreach ($case in @(@(270,2),@(360,3),@(460,4))) {
+        $columns = $layout.GetMethod('Columns',$flags).Invoke($null,@([single]$case[0]))
+        Assert-Contract ($columns -eq $case[1]) "thumbnail columns for width $($case[0])"
+        $range = $layout.GetMethod('Range',$flags).Invoke($null,@($columns,$columns,($columns+1)))
+        Assert-Contract ($range -eq "$($columns+1)–$($columns+1)/$($columns+1)") 'partial page label'
+    }
+    $scroll = $layout.GetMethod('Scroll',$flags)
+    foreach ($case in @(@(1,0),@(4,50),@(7,100),@(8,0))) {
+        Assert-Contract ($scroll.Invoke($null,@([single]$case[0],[single]100)) -eq $case[1]) 'long text pauses and loops'
+    }
+    $page = $client.GetType('ObjectsPreview.UI.TooltipPageLoadState',$true)
+    $timer = [Activator]::CreateInstance($page,$true)
+    $version = $page.GetMethod('Begin',$flags).Invoke($timer,@(1,[single]0,[single]3))
+    $page.GetMethod('RestartInterval',$flags).Invoke($timer,@([single]8,[single]3))
+    $page.GetMethod('Complete',$flags).Invoke($timer,@($version,[single]9,[single]3))
+    Assert-Contract (!$page.GetMethod('CanAdvance',$flags).Invoke($timer,@([single]10)) -and
+        $page.GetMethod('CanAdvance',$flags).Invoke($timer,@([single]11))) 'same-page rotation after load timeout'
+
+    if (!('PreviewTestScreen' -as [type])) {
+        Add-Type -TypeDefinition @"
+public sealed class PreviewTestScreen {
+    public PreviewTestDropdown _mapSelectDropdown = new PreviewTestDropdown();
+}
+public sealed class PreviewTestDropdown {
+    public int Reads;
+    public System.Collections.IEnumerable GetMapDefs() {
+        Reads++;
+        yield return "factory";
+        yield return "factory_night";
+    }
+}
+"@
+    }
+    $api = $client.GetType('ObjectsPreview.Integrations.DynamicMapsApi',$true)
+    $defs = $api.GetMethod('Definitions',$flags)
+    $screen = [PreviewTestScreen]::new()
+    $firstMaps = $defs.Invoke($null,@($screen,1))
+    $secondMaps = $defs.Invoke($null,@($screen,1))
+    Assert-Contract ([object]::ReferenceEquals($firstMaps,$secondMaps) -and $screen._mapSelectDropdown.Reads -eq 1 -and
+        $firstMaps[1] -eq 'factory_night') 'one ordered snapshot per dropdown per frame'
+    $null = $defs.Invoke($null,@($screen,2))
+    Assert-Contract ($screen._mapSelectDropdown.Reads -eq 2) 'next frame reads new definitions'
+    $screen._mapSelectDropdown = [PreviewTestDropdown]::new()
+    $null = $defs.Invoke($null,@($screen,2))
+    Assert-Contract ($screen._mapSelectDropdown.Reads -eq 1) 'dropdown change invalidates snapshot'
+    $api.GetMethod('Reset',$flags).Invoke($null,$null)
+    $null = $defs.Invoke($null,@($screen,2))
+    Assert-Contract ($screen._mapSelectDropdown.Reads -eq 2) 'plugin refresh invalidates snapshot'
+    Assert-Contract ($null -eq $defs.Invoke($null,@($null,3))) 'absent map screen is optional'
+
     $registry = $client.GetType('ObjectsPreview.Conditions.ConditionTemplateRegistry',$true)
     foreach ($kind in 'CompletableItem','HasItem','LocationTrigger','SearchAndDestroy') {
         Assert-Contract ($registry.GetMethod('IsKnownType',$flags).Invoke($null,@($kind))) "template $kind"
