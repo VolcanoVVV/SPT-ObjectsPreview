@@ -47,14 +47,15 @@ schema 1 的新增字段必须保持可选；客户端要接受旧服务端缺�
 
 需要本机安装可用的 .NET SDK，并配置游戏路径。可以复制 `GamePaths.props.example` 为不提交的 `GamePaths.props`，或在命令行传入 `GamePath` / `SPTRoot`。
 
-默认脚本选择 5.0 BE。传入 -GamePath 可指定游戏根目录，脚本根据 BepInEx 加载器选择构建。4.1 使用原解决方案，5.0 使用 IL2CPP 项目和共享服务端项目。服务端通过 SPTRoot 定位对应的安装目录和版本。请保留同一游戏根目录下的 BepInEx 与 SPT_Runtime。
+默认脚本选择 5.0 BE。传入 -GamePath 可指定游戏根目录，脚本按 SPTarkov.Server.Core.dll 版本和客户端文件选择构建。5.0 使用主解决方案，4.1 分别构建 Mono 客户端和共享服务端。服务端通过 SPTRoot 定位对应的安装目录和版本。请保留同一游戏根目录下的 BepInEx 与 SPT_Runtime。
 
 只做中间构建时可分别运行以下命令。
 
 ```powershell
-dotnet build IL2CPP -c Release -p:DeployToGame=false
-dotnet build ServerMod/ObjectsPreview.Server -c Release "-p:SPTRoot=V:\EFToffline\EFToffline - 5.0debug" -p:DeployToGame=false
 dotnet build ObjectsPreview.sln -c Release -p:DeployToGame=false
+# 可选的 4.1 兼容性检查
+dotnet build ObjectsPreview.csproj -c Release -p:DeployToGame=false
+dotnet build ServerMod/ObjectsPreview.Server -c Release "-p:SPTRoot=V:\EFToffline\EFToffline - 4.1debug" -p:DeployToGame=false
 ```
 
 正式交付：

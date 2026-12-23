@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+#if !IL2CPP
 using Newtonsoft.Json;
+#endif
 using ObjectsPreview.Models;
 using UnityEngine;
 
@@ -230,7 +232,7 @@ namespace ObjectsPreview.Integrations
                     return;
                 }
 
-                PortraitManifest manifest = JsonConvert.DeserializeObject<PortraitManifest>(
+                PortraitManifest manifest = PreviewJson.Read<PortraitManifest>(
                     File.ReadAllText(manifestPath));
                 if (manifest == null || manifest.Characters == null)
                 {

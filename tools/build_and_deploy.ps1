@@ -30,10 +30,20 @@ function Assert-SameFile([string]$Source, [string]$Installed) {
 Push-Location $project
 try {
     # Validate before publishing files into either game's mod directory.
-    $be = Test-Path -LiteralPath (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')
+    # A Mono install can contain unused IL2CPP loader DLLs from other mods.
+    $version = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $game 'SPT_Runtime/SPTarkov.Server.Core.dll')).Version
+    $be = $version.Major -eq 5 -and $version.Minor -eq 0
+    if ($be) {
+        if (!(Test-Path (Join-Path $game 'GameAssembly.dll'))) { throw 'SPT 5.0 requires the IL2CPP client.' }
+    } elseif ($version.Major -ne 4 -or $version.Minor -ne 1 -or
+        !(Test-Path (Join-Path $game 'EscapeFromTarkov_Data/Managed/Assembly-CSharp.dll'))) {
+        throw "Unsupported client/server combination at $game (server $version)"
+    }
     $projects = if ($be) {
-        @('IL2CPP/ObjectsPreview.IL2CPP.csproj','ServerMod/ObjectsPreview.Server/ObjectsPreview.Server.csproj')
-    } else { 'ObjectsPreview.sln' }
+        'ObjectsPreview.sln'
+    } else {
+        @('ObjectsPreview.csproj','ServerMod/ObjectsPreview.Server/ObjectsPreview.Server.csproj')
+    }
     $clientOutput = if ($be) { "IL2CPP/bin/$Configuration/net10.0" } else { "bin/$Configuration/Volcano-ObjectsPreview" }
     $serverTarget = if ($be) { 'BE/' } else { '' }
     $buildArguments = @('-c', $Configuration, "-p:GamePath=$game", "-p:SPTRoot=$game")
@@ -49,6 +59,21 @@ try {
     if ($be) {
         Run-Checked 'pwsh' @('-NoProfile','-File',(Join-Path $PSScriptRoot 'audit_condition_templates.ps1'),'-GamePath',$game)
     }
+
+    $clientInstalled = Join-Path $clientDirectory 'Volcano-ObjectsPreview.dll'
+    $serverInstalled = Join-Path $serverDirectory 'Volcano-ObjectsPreview.Server.dll'
+    # Check both destinations before changing either installation.
+    $blocked = foreach ($path in @($clientInstalled, $serverInstalled)) {
+        if (Test-Path -LiteralPath $path -PathType Leaf) {
+            try {
+                $stream = [IO.File]::Open($path, 'Open', 'Write', 'Read')
+                $stream.Dispose()
+            } catch {
+                "$path ($($_.Exception.GetBaseException().Message))"
+            }
+        }
+    }
+    if ($blocked) { throw "Deployment blocked before copying either mod. Locked or read-only files: $($blocked -join ', ')" }
 
     $backup = Join-Path $project ('artifacts/deployment-backups/' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
     New-Item -ItemType Directory -Path $backup -Force | Out-Null
@@ -80,8 +105,6 @@ try {
 
     $clientSource = Join-Path $project "$clientOutput/Volcano-ObjectsPreview.dll"
     $serverSource = Join-Path $project "ServerMod/ObjectsPreview.Server/bin/$serverTarget$Configuration/net10.0/Volcano-ObjectsPreview.Server.dll"
-    $clientInstalled = Join-Path $clientDirectory 'Volcano-ObjectsPreview.dll'
-    $serverInstalled = Join-Path $serverDirectory 'Volcano-ObjectsPreview.Server.dll'
     $clientHash = Assert-SameFile $clientSource $clientInstalled
     $serverHash = Assert-SameFile $serverSource $serverInstalled
     $sourceData = Join-Path $project "$clientOutput/data"

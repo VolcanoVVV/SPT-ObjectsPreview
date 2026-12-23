@@ -3,6 +3,7 @@ using System;
 using EFT.Quests;
 using ObjectsPreview.Conditions;
 using ObjectsPreview.Models;
+using ObjectsPreview.Integrations;
 using ObjectsPreview.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -47,6 +48,12 @@ namespace ObjectsPreview
                 Check(SpatialObjectiveResolver.GetZoneIds(children[2]).Contains("location_trigger"), "trigger");
                 Check(SpatialObjectiveResolver.GetZoneIds(children[3]).Count == 2, "multiple targets");
                 Check(SpatialObjectiveResolver.GetZoneIds(children[4]).Count == 2, "multiple beacon zones");
+                Check(CombatPortraitProvider.TryGetPortrait(
+                    new CombatObjectivePreview { Target = "AnyPmc" }, "smoke", out var portrait, out _) &&
+                    portrait != null, "portrait texture");
+                Check(CombatPortraitProvider.GetDisplayName("AnyPmc") == "PMC", "portrait manifest");
+                Check(StaticObjectiveLocationProvider.TryGetLocationsByZoneIds(
+                    new[] { "E9_sniper" }, out var points) && points.Count > 0, "offline coordinates");
                 var row = RuntimeApi.Create("TestRow", typeof(RectTransform));
                 row.transform.SetParent(host.transform, false);
                 row.SetActive(false);
@@ -61,6 +68,11 @@ namespace ObjectsPreview
                 Check(row.transform.Find("ObjectsPreview.PreviewHost") == slot, "host reuse");
                 ObjectivePreviewController.Release(view);
                 Check(!slot.gameObject.activeSelf, "release");
+                ObjectivePreviewController.RefreshAll();
+                Check(!slot.gameObject.activeSelf, "closed row stays released after refresh");
+                ObjectivePreviewController.AttachOrRefresh(view, null, trigger, null, null);
+                Check(slot.gameObject.activeSelf, "reopen pooled row");
+                ObjectivePreviewController.Release(view);
                 ObjectsPreviewPlugin.LogInfo("Native smoke PASS");
             }
             catch (Exception ex)

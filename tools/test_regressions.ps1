@@ -102,7 +102,8 @@ try {
     (Field $composition 'UnknownConditionTypes').Add('ModCustomRule')
     SetField $compositionModel 'Composition' $composition
     $settingsType = GetInternalType 'Settings'
-    $testConfig = [BepInEx.Configuration.ConfigFile]::new((Join-Path $project "artifacts/tests/tooltip-settings-$Configuration.cfg"), $false)
+    New-Item -ItemType Directory -Force -Path (Join-Path $project "obj/tests") | Out-Null
+    $testConfig = [BepInEx.Configuration.ConfigFile]::new((Join-Path $project "obj/tests/tooltip-settings-$Configuration.cfg"), $false)
     $testConfig.SaveOnConfigSet = $false
     [void](Call 'Settings' 'Bind' (,$testConfig))
     $showCombination = $settingsType.GetField('ShowTooltipCombination', $flags).GetValue($null)

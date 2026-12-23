@@ -16,13 +16,17 @@
   <ItemGroup>
     <Compile Include="..\*.cs;..\Properties\AssemblyInfo.cs;..\Conditions\*.cs;..\Models\*.cs;..\Integrations\*.cs;..\Patches\*.cs;..\UI\*.cs" />
     <Reference Include="$(Bep)\core\0Harmony.dll;$(Bep)\core\BepInEx.Core.dll;$(Bep)\core\BepInEx.Unity.IL2CPP.dll;$(Bep)\core\Il2CppInterop.Runtime.dll;$(Bep)\core\Il2CppInterop.Common.dll" Private="false" />
-    <Reference Include="$(Bep)\plugins\Newtonsoft.Json.dll;$(Bep)\plugins\sptushonka\SPTushonka.Common.dll" Private="false" />
+    <Reference Include="$(Bep)\plugins\sptushonka\SPTushonka.Common.dll" Private="false" />
     <Reference Include="$(Bep)\interop\Assembly-CSharp.dll;$(Bep)\interop\BitPacking.dll;$(Bep)\interop\PlayerEnums.dll;$(Bep)\interop\RenderStack.dll;$(Bep)\interop\Il2Cppmscorlib.dll;$(Bep)\interop\Il2CppSystem.dll;$(Bep)\interop\Il2CppSystem.Core.dll;$(Bep)\interop\Comfort*.dll;$(Bep)\interop\CoreServices.dll;$(Bep)\interop\DOTween.dll;$(Bep)\interop\Diz.Binding.dll;$(Bep)\interop\Sirenix.Serialization.dll;$(Bep)\interop\Unity.TextMeshPro.dll;$(Bep)\interop\UnityEngine*.dll" Private="false" />
     <Content Include="..\Data\*.jsonc;..\Data\*.md;..\Data\portraits\*.png;..\Data\portraits\*.md" CopyToOutputDirectory="PreserveNewest">
       <Link>data\%(Filename)%(Extension)</Link>
       <Link Condition="'%(Extension)' == '.png' Or '%(Identity)' == '..\Data\portraits\NOTICE.md'">data\portraits\%(Filename)%(Extension)</Link>
     </Content>
   </ItemGroup>
+  <Target Name="CheckClientTarget" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(GamePath)\GameAssembly.dll') Or !Exists('$(Bep)\interop\Assembly-CSharp.dll')"
+           Text="SPT 5.0 BE requires GameAssembly.dll and generated BepInEx interop assemblies in $(GamePath)." />
+  </Target>
   <Target Name="DeployClient" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginOutputPath)" />
     <Copy SourceFiles="%(Content.Identity)" DestinationFiles="$(PluginOutputPath)\%(Content.Link)" Condition="'%(Content.Filename)' != 'objective_guides' Or !Exists('$(PluginOutputPath)\data\objective_guides.jsonc')" />

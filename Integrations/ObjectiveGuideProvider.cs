@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+#if !IL2CPP
 using Newtonsoft.Json.Linq;
+#endif
 using ObjectsPreview.Models;
 
 namespace ObjectsPreview.Integrations
@@ -104,7 +106,7 @@ namespace ObjectsPreview.Integrations
 
             try
             {
-                JObject root = JObject.Parse(File.ReadAllText(path));
+                JObject root = PreviewJson.Read<JObject>(File.ReadAllText(path));
                 JArray guides = root["guides"] as JArray;
                 if (guides == null)
                 {
@@ -130,7 +132,7 @@ namespace ObjectsPreview.Integrations
             {
                 return;
             }
-            string questId = Value(source, "questId", "QuestId");
+            string questId = PreviewJson.Value(source, "questId", "QuestId");
             if (string.IsNullOrWhiteSpace(questId))
             {
                 return;
@@ -139,10 +141,10 @@ namespace ObjectsPreview.Integrations
             var entry = new ObjectiveGuideEntry
             {
                 QuestId = questId.Trim(),
-                ConditionId = (Value(source, "conditionId", "ConditionId") ?? string.Empty).Trim(),
-                Title = Value(source, "title", "Title") ?? string.Empty,
-                Description = Value(source, "description", "Description") ?? string.Empty,
-                ReplaceOriginal = source.Value<bool?>("replaceOriginal") ?? false
+                ConditionId = (PreviewJson.Value(source, "conditionId", "ConditionId") ?? string.Empty).Trim(),
+                Title = PreviewJson.Value(source, "title", "Title") ?? string.Empty,
+                Description = PreviewJson.Value(source, "description", "Description") ?? string.Empty,
+                ReplaceOriginal = bool.TryParse(PreviewJson.Value(source, "replaceOriginal"), out bool replace) && replace
             };
             JArray steps = source["steps"] as JArray;
             if (steps != null)
@@ -171,18 +173,6 @@ namespace ObjectsPreview.Integrations
             entries.Add(entry);
         }
 
-        private static string Value(JObject source, params string[] names)
-        {
-            for (int i = 0; i < names.Length; i++)
-            {
-                JToken token = source[names[i]];
-                if (token != null && token.Type != JTokenType.Null)
-                {
-                    return token.ToString();
-                }
-            }
-            return null;
-        }
 
         private sealed class ObjectiveGuideEntry
         {

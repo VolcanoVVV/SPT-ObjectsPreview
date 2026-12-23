@@ -5,7 +5,9 @@ using BepInEx;
 using Comfort.Common;
 using EFT;
 using EFT.Interactive;
+#if !IL2CPP
 using Newtonsoft.Json;
+#endif
 using UnityEngine;
 
 namespace ObjectsPreview.Integrations
@@ -592,7 +594,7 @@ namespace ObjectsPreview.Integrations
                 {
                     return;
                 }
-                AreaCacheFile cache = JsonConvert.DeserializeObject<AreaCacheFile>(File.ReadAllText(path));
+                AreaCacheFile cache = PreviewJson.Read<AreaCacheFile>(File.ReadAllText(path));
                 if (cache == null || cache.Areas == null)
                 {
                     return;
@@ -720,7 +722,7 @@ namespace ObjectsPreview.Integrations
                     return;
                 }
 
-                KnownZonesFile data = JsonConvert.DeserializeObject<KnownZonesFile>(File.ReadAllText(path));
+                KnownZonesFile data = PreviewJson.Read<KnownZonesFile>(File.ReadAllText(path));
                 if (data == null || data.ZoneIds == null)
                 {
                     return;
@@ -747,7 +749,7 @@ namespace ObjectsPreview.Integrations
                 string path = GetCachePath();
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 var cache = new AreaCacheFile { Version = 1, Areas = new List<AreaRecord>(Records.Values) };
-                File.WriteAllText(path, JsonConvert.SerializeObject(cache, Formatting.Indented));
+                File.WriteAllText(path, PreviewJson.Write(cache));
             }
             catch (Exception ex)
             {

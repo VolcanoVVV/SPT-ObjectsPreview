@@ -49,6 +49,11 @@ namespace ObjectsPreview.UI
         private Condition _condition;
         private QuestController _questController;
         private ItemController _itemController;
+        private bool _inventoryDirty;
+        // The IL2CPP wrapper exposes managed event accessors. Keep the same delegates for removal.
+        private Action<AddItemEventArgs> _added;
+        private Action<RemoveItemEventArgs> _removed;
+        private Action<RefreshItemEventArgs> _refreshed;
         private ObjectivePreviewModel _model;
         private ObjectiveAreaPreview _areaPreview;
         private readonly List<ObjectiveTooltipVisualPage> _mapPreviewPages = new List<ObjectiveTooltipVisualPage>();
@@ -140,7 +145,7 @@ namespace ObjectsPreview.UI
             ObjectivePreviewController controller = view != null ? view.GetComponent<ObjectivePreviewController>() : null;
             if (controller != null)
             {
-                controller.ResetPresentation();
+                controller.ReleaseBinding();
             }
         }
 
@@ -169,24 +174,40 @@ namespace ObjectsPreview.UI
             {
                 if (snapshot[i] != null)
                 {
-                    snapshot[i].ResetPresentation();
+                    snapshot[i].ReleaseBinding();
                 }
             }
             Instances.Clear();
         }
 
-        private void Awake()
+        private void ReleaseBinding()
         {
-            Instances.Add(this);
+            Instances.Remove(this);
+            ResetPresentation();
+            _view = null;
+            _quest = null;
+            _condition = null;
+            _questController = null;
+            _itemController = null;
         }
 
         private void OnDestroy()
         {
+            // Unity can destroy a scene without calling QuestObjectiveView.Close.
             Instances.Remove(this);
+            _bindVersion++;
+            UnsubscribeInventoryEvents();
         }
 
         private void Update()
         {
+            if (_model == null) return;
+            // One inventory operation can raise several events for the same row.
+            if (_inventoryDirty)
+            {
+                _inventoryDirty = false;
+                RefreshInventoryProgress();
+            }
             if (_model != null && _model.Kind == ObjectivePreviewKind.Kill &&
                 _killIconPending && Time.unscaledTime >= _nextKillIconRetry)
             {
@@ -260,21 +281,20 @@ namespace ObjectsPreview.UI
             ItemController itemController)
         {
             ResetPresentation();
+            Instances.Add(this);
             _view = view;
             _quest = quest;
             _condition = condition;
             _questController = questController;
             _itemController = itemController;
-            _model = ObjectiveClassifier.Classify(quest, condition);
-            ObjectiveGuideProvider.Apply(_model);
-            _bindVersion++;
-            _mapCandidateIndex = 0;
-
             if (!Settings.Enabled || _view == null || _view._icon == null)
             {
                 return;
             }
 
+            _model = ObjectiveClassifier.Classify(quest, condition);
+            ObjectiveGuideProvider.Apply(_model);
+            _mapCandidateIndex = 0;
             _hostIcon = EnsurePreviewHost(_view._icon);
             if (_hostIcon == null)
             {
@@ -2224,36 +2244,43 @@ namespace ObjectsPreview.UI
                 return;
             }
 
-            _itemController.AddItemEvent += OnInventoryItemAdded;
-            _itemController.RemoveItemEvent += OnInventoryItemRemoved;
-            _itemController.RefreshItemEvent += OnInventoryItemRefreshed;
+            _added = OnInventoryItemAdded;
+            _removed = OnInventoryItemRemoved;
+            _refreshed = OnInventoryItemRefreshed;
+            _itemController.AddItemEvent += _added;
+            _itemController.RemoveItemEvent += _removed;
+            _itemController.RefreshItemEvent += _refreshed;
         }
 
         private void UnsubscribeInventoryEvents()
         {
-            if (_itemController == null)
+            _inventoryDirty = false;
+            if (_itemController == null || _added == null)
             {
                 return;
             }
 
-            _itemController.AddItemEvent -= OnInventoryItemAdded;
-            _itemController.RemoveItemEvent -= OnInventoryItemRemoved;
-            _itemController.RefreshItemEvent -= OnInventoryItemRefreshed;
+            _itemController.AddItemEvent -= _added;
+            _itemController.RemoveItemEvent -= _removed;
+            _itemController.RefreshItemEvent -= _refreshed;
+            _added = null;
+            _removed = null;
+            _refreshed = null;
         }
 
         private void OnInventoryItemAdded(AddItemEventArgs args)
         {
-            RefreshInventoryProgress();
+            _inventoryDirty = true;
         }
 
         private void OnInventoryItemRemoved(RemoveItemEventArgs args)
         {
-            RefreshInventoryProgress();
+            _inventoryDirty = true;
         }
 
         private void OnInventoryItemRefreshed(RefreshItemEventArgs args)
         {
-            RefreshInventoryProgress();
+            _inventoryDirty = true;
         }
 
         private void RefreshInventoryProgress()
@@ -3212,6 +3239,8 @@ namespace ObjectsPreview.UI
             _usingRecommendedWeaponPreview = false;
             _killIconPending = false;
             _weaponBuildReport = null;
+            _sellIconPending = false;
+            _sellIconRequestInFlight = false;
             _bodyIconPending = false;
             _bodyDiagram = null;
             _combatThumbnailShowsBody = false;
@@ -3283,6 +3312,8 @@ namespace ObjectsPreview.UI
             }
 
             RestoreVisualChildren();
+            _model = null;
+            _hostIcon = null;
             _item = null;
             _areaPreview = null;
             _mapPreviewPages.Clear();

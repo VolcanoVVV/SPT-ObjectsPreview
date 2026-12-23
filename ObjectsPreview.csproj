@@ -97,6 +97,7 @@
     <Compile Include="ObjectsPreviewPlugin.cs" />
     <Compile Include="Settings.cs" />
     <Compile Include="RuntimeApi.cs" />
+    <Compile Include="Integrations\PreviewJson.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System" />

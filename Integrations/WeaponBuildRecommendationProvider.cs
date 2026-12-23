@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+#if !IL2CPP
 using Newtonsoft.Json.Linq;
+#endif
 using ObjectsPreview.Models;
 
 namespace ObjectsPreview.Integrations
@@ -130,7 +132,7 @@ namespace ObjectsPreview.Integrations
                     return;
                 }
 
-                JObject root = JObject.Parse(File.ReadAllText(path));
+                JObject root = PreviewJson.Read<JObject>(File.ReadAllText(path));
                 JArray builds = root["builds"] as JArray;
                 if (builds != null)
                 {
@@ -143,9 +145,9 @@ namespace ObjectsPreview.Integrations
                 {
                     // Compatibility with ExpandedTaskText's quest-id keyed data and
                     // a convenient compact format for small third-party quest packs.
-                    foreach (JProperty property in root.Properties())
+                    foreach (var property in root)
                     {
-                        ReadEntry(property.Value as JObject, property.Name);
+                        ReadEntry(property.Value as JObject, property.Key);
                     }
                 }
 
@@ -164,7 +166,7 @@ namespace ObjectsPreview.Integrations
                 return;
             }
 
-            string questId = Value(source, "questId", "QuestId") ?? keyedQuestId;
+            string questId = PreviewJson.Value(source, "questId", "QuestId") ?? keyedQuestId;
             JArray parts = source["requiredParts"] as JArray ?? source["RequiredParts"] as JArray;
             if (string.IsNullOrEmpty(questId) || parts == null || parts.Count == 0)
             {
@@ -174,9 +176,9 @@ namespace ObjectsPreview.Integrations
             var entry = new WeaponBuildRecommendation
             {
                 QuestId = questId,
-                ConditionId = Value(source, "conditionId", "ConditionId") ?? string.Empty,
-                Name = Value(source, "name", "Name", "QuestName") ?? string.Empty,
-                WeaponTemplateId = Value(source, "weaponTemplateId", "WeaponTemplateId") ?? string.Empty
+                ConditionId = PreviewJson.Value(source, "conditionId", "ConditionId") ?? string.Empty,
+                Name = PreviewJson.Value(source, "name", "Name", "QuestName") ?? string.Empty,
+                WeaponTemplateId = PreviewJson.Value(source, "weaponTemplateId", "WeaponTemplateId") ?? string.Empty
             };
             for (int i = 0; i < parts.Count; i++)
             {
@@ -195,17 +197,5 @@ namespace ObjectsPreview.Integrations
             entries.Add(entry);
         }
 
-        private static string Value(JObject source, params string[] names)
-        {
-            for (int i = 0; i < names.Length; i++)
-            {
-                JToken token = source[names[i]];
-                if (token != null && token.Type != JTokenType.Null)
-                {
-                    return token.ToString();
-                }
-            }
-            return null;
-        }
     }
 }

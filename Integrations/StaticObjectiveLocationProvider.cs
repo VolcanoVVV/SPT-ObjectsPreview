@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using EFT.Quests;
+#if !IL2CPP
 using Newtonsoft.Json;
+#endif
 using UnityEngine;
 
 namespace ObjectsPreview.Integrations
@@ -121,9 +123,7 @@ namespace ObjectsPreview.Integrations
                     return;
                 }
 
-                // Newtonsoft.Json skips // and /* */ comments by default, so the JSONC
-                // file can carry a documentation header without a custom reader.
-                var data = JsonConvert.DeserializeObject<LocationDataFile>(File.ReadAllText(dataPath));
+                var data = PreviewJson.Read<LocationDataFile>(File.ReadAllText(dataPath));
                 if (data == null || data.Locations == null)
                 {
                     MergeServerLocations();

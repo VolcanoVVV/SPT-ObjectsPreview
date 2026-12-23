@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\GamePaths.props" Condition="Exists('..\..\GamePaths.props')" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -7,8 +8,10 @@
     <AssemblyName>Volcano-ObjectsPreview.Server</AssemblyName>
     <RootNamespace>ObjectsPreview.Server</RootNamespace>
     <Version>1.0.0</Version>
-    <SPTRoot Condition="'$(SPTRoot)' == ''">..\..\..\..\EFToffline - 4.1debug</SPTRoot>
-    <IsBE Condition="Exists('$(SPTRoot)\BepInEx\core\BepInEx.Unity.IL2CPP.dll')">true</IsBE>
+    <GamePath50 Condition="'$(GamePath50)' == ''">$(MSBuildProjectDirectory)\..\..\..\..\EFToffline - 5.0debug</GamePath50>
+    <SPTRoot Condition="'$(SPTRoot)' == ''">$(GamePath)</SPTRoot>
+    <SPTRoot Condition="'$(SPTRoot)' == ''">$(GamePath50)</SPTRoot>
+    <IsBE Condition="Exists('$(SPTRoot)\GameAssembly.dll')">true</IsBE>
     <DefineConstants Condition="'$(IsBE)' == 'true'">$(DefineConstants);SPT_5_BE</DefineConstants>
     <OutputPath Condition="'$(IsBE)' == 'true'">bin\BE\$(Configuration)\</OutputPath>
     <IntermediateOutputPath Condition="'$(IsBE)' == 'true'">obj\BE\$(Configuration)\</IntermediateOutputPath>
@@ -31,6 +34,16 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <Target Name="CheckServerTarget" BeforeTargets="CoreCompile">
+    <GetAssemblyIdentity AssemblyFiles="$(SPTRoot)\SPT_Runtime\SPTarkov.Server.Core.dll">
+      <Output TaskParameter="Assemblies" ItemName="CoreIdentity" />
+    </GetAssemblyIdentity>
+    <Error Condition="'$(IsBE)' == 'true' And !$([System.String]::Copy('%(CoreIdentity.Version)').StartsWith('5.0.'))"
+           Text="IL2CPP requires SPT 5.0. Found %(CoreIdentity.Version) in $(SPTRoot)" />
+    <Error Condition="'$(IsBE)' != 'true' And !$([System.String]::Copy('%(CoreIdentity.Version)').StartsWith('4.1.'))"
+           Text="Mono requires SPT 4.1. Found %(CoreIdentity.Version) in $(SPTRoot)" />
+  </Target>
 
   <Target Name="DeployServerMod" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
     <MakeDir Directories="$(ServerModOutput)" />

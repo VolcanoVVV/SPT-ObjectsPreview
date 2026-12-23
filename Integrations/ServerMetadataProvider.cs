@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+#if !IL2CPP
 using Newtonsoft.Json;
+#endif
 #if IL2CPP
 using SPTushonka.Common.Http;
 #else
@@ -13,52 +15,52 @@ namespace ObjectsPreview.Integrations
     internal sealed class ServerZoneMetadata
     {
         [JsonProperty("id")]
-        internal string Id { get; set; }
+        public string Id { get; set; }
 
         [JsonProperty("map")]
-        internal string Map { get; set; }
+        public string Map { get; set; }
 
         [JsonProperty("position")]
-        internal ServerTransformMetadata Position { get; set; }
+        public ServerTransformMetadata Position { get; set; }
 
         [JsonProperty("rotation")]
-        internal ServerTransformMetadata Rotation { get; set; }
+        public ServerTransformMetadata Rotation { get; set; }
 
         [JsonProperty("scale")]
-        internal ServerTransformMetadata Scale { get; set; }
+        public ServerTransformMetadata Scale { get; set; }
 
         [JsonProperty("groups")]
-        internal List<ServerZoneBoxMetadata> Groups { get; set; }
+        public List<ServerZoneBoxMetadata> Groups { get; set; }
 
         [JsonProperty("objectiveIds")]
-        internal List<string> ObjectiveIds { get; set; }
+        public List<string> ObjectiveIds { get; set; }
     }
 
     internal sealed class ServerZoneBoxMetadata
     {
         [JsonProperty("position")]
-        internal ServerTransformMetadata Position { get; set; }
+        public ServerTransformMetadata Position { get; set; }
 
         [JsonProperty("rotation")]
-        internal ServerTransformMetadata Rotation { get; set; }
+        public ServerTransformMetadata Rotation { get; set; }
 
         [JsonProperty("scale")]
-        internal ServerTransformMetadata Scale { get; set; }
+        public ServerTransformMetadata Scale { get; set; }
     }
 
     internal sealed class ServerTransformMetadata
     {
         [JsonProperty("x")]
-        internal double X { get; set; }
+        public double X { get; set; }
 
         [JsonProperty("y")]
-        internal double Y { get; set; }
+        public double Y { get; set; }
 
         [JsonProperty("z")]
-        internal double Z { get; set; }
+        public double Z { get; set; }
 
         [JsonProperty("w")]
-        internal double W { get; set; }
+        public double W { get; set; }
     }
 
     internal static class ServerMetadataProvider
@@ -269,7 +271,7 @@ namespace ObjectsPreview.Integrations
 
         private static bool ApplyJsonGeneration(string json, int generation)
         {
-            ServerMetadataEnvelope envelope = JsonConvert.DeserializeObject<ServerMetadataEnvelope>(json);
+            ServerMetadataEnvelope envelope = PreviewJson.Read<ServerMetadataEnvelope>(json);
             if (envelope == null || envelope.SchemaVersion != SupportedSchemaVersion)
             {
                 ObjectsPreviewPlugin.LogWarning(
@@ -350,40 +352,40 @@ namespace ObjectsPreview.Integrations
         private sealed class ServerMetadataEnvelope
         {
             [JsonProperty("schemaVersion")]
-            internal int SchemaVersion { get; set; }
+            public int SchemaVersion { get; set; }
 
             [JsonProperty("componentVersion")]
-            internal string ComponentVersion { get; set; }
+            public string ComponentVersion { get; set; }
 
             [JsonProperty("quests")]
-            internal List<ServerQuestMetadata> Quests { get; set; }
+            public List<ServerQuestMetadata> Quests { get; set; }
 
             [JsonProperty("locationZoneIds")]
-            internal List<string> LocationZoneIds { get; set; }
+            public List<string> LocationZoneIds { get; set; }
 
             [JsonProperty("zones")]
-            internal List<ServerZoneMetadata> Zones { get; set; }
+            public List<ServerZoneMetadata> Zones { get; set; }
 
             [JsonProperty("sources")]
-            internal List<ServerMetadataSource> Sources { get; set; }
+            public List<ServerMetadataSource> Sources { get; set; }
         }
 
         private sealed class ServerMetadataSource
         {
             [JsonProperty("name")]
-            internal string Name { get; set; }
+            public string Name { get; set; }
 
             [JsonProperty("count")]
-            internal int Count { get; set; }
+            public int Count { get; set; }
         }
 
         private sealed class ServerQuestMetadata
         {
             [JsonProperty("id")]
-            internal string Id { get; set; }
+            public string Id { get; set; }
 
             [JsonProperty("map")]
-            internal string Map { get; set; }
+            public string Map { get; set; }
         }
     }
 }
