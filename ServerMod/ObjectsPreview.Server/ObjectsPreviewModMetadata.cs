@@ -1,11 +1,11 @@
-﻿using SPTarkov.Server.Core.Models.Spt.Mod;
+using SPTarkov.Server.Core.Models.Spt.Mod;
 using SemVersion = SemanticVersioning.Version;
 using SemVersionRange = SemanticVersioning.Range;
 
 namespace ObjectsPreview.Server;
 
 /// <summary>
-/// Metadata entry point required by the SPT 4.x server mod loader.
+/// Metadata entry point required by the SPT server mod loader.
 /// </summary>
 public sealed class ObjectsPreviewModMetadata : IModMetadata
 {
@@ -19,7 +19,11 @@ public sealed class ObjectsPreviewModMetadata : IModMetadata
 
     public SemVersion Version { get; init; } = new("1.0.0");
 
+#if SPT_5_BE
+    public SemVersionRange SptVersion { get; init; } = new(">=5.0.0-0 <5.1.0-0");
+#else
     public SemVersionRange SptVersion { get; init; } = new("~4.1.0");
+#endif
 
     public bool HasPrepatcher { get; init; }
 

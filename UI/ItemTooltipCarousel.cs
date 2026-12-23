@@ -9,6 +9,9 @@ namespace ObjectsPreview.UI
     // One large image and four reusable cells, regardless of candidate count.
     internal sealed class ItemTooltipCarousel : MonoBehaviour
     {
+#if IL2CPP
+        public ItemTooltipCarousel(System.IntPtr pointer) : base(pointer) { }
+#endif
         private IList<ObjectiveTooltipVisualPage> _items;
         private IList<Image> _icons;
         private IList<TMP_Text> _names;

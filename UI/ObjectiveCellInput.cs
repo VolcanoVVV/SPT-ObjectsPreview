@@ -9,6 +9,9 @@ namespace ObjectsPreview.UI
 {
     internal sealed class ObjectiveCellInput : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
     {
+#if IL2CPP
+        public ObjectiveCellInput(System.IntPtr pointer) : base(pointer) { }
+#endif
         private Action _singleClick;
         private Action _doubleClick;
         private Action _pointerEnter;

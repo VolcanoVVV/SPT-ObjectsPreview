@@ -1,4 +1,4 @@
-﻿#Requires -Version 7.0
+#Requires -Version 7.0
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [string]$GamePath = 'V:\EFToffline\EFToffline - 4.1debug'
@@ -538,11 +538,14 @@ try {
         Check ($suffix -eq ("`n`n" + $description)) "item/assembly description output: $id"
     }
     # Use .NET Framework for the real Harmony logger's old/new positive control.
-    $warningOutput = Join-Path $project "artifacts/tests/$Configuration"
+    $warningOutput = Join-Path $project "obj/tests/$Configuration"
     New-Item -ItemType Directory -Path $warningOutput -Force | Out-Null
     $warningExe = Join-Path $warningOutput 'ArtilleryWarningRegression.exe'
     & (Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe') /nologo /target:exe "/out:$warningExe" "/reference:$core/0Harmony.dll" (Join-Path $PSScriptRoot 'ArtilleryWarningRegression.cs')
     if ($LASTEXITCODE -ne 0) { throw 'Warning regression compilation failed' }
+    # Only the isolated .NET Framework test runner needs to load game references from a mapped drive.
+    '<configuration><runtime><loadFromRemoteSources enabled="true"/></runtime></configuration>' |
+        Set-Content -LiteralPath "$warningExe.config" -Encoding utf8
     & $warningExe $GamePath $dll
     Check ($LASTEXITCODE -eq 0) 'old/new Harmony warning regression under .NET Framework'
         $zoneType = [CommonAssets.Scripts.ArtilleryShelling.ArtilleryShellingZone]

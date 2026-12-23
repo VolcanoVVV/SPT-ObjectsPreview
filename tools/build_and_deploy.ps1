@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
-    [string]$GamePath = 'V:\EFToffline\EFToffline - 4.1debug'
+    [string]$GamePath = 'V:\EFToffline\EFToffline - 5.0debug'
 )
 $ErrorActionPreference = 'Stop'
 $project = Split-Path $PSScriptRoot -Parent
@@ -30,12 +30,24 @@ function Assert-SameFile([string]$Source, [string]$Installed) {
 Push-Location $project
 try {
     # Validate before publishing files into either game's mod directory.
-    $buildArguments = @('build', 'ObjectsPreview.sln', '-c', $Configuration,
-        "-p:GamePath=$game", "-p:SPTRoot=$game")
-    Run-Checked 'dotnet' ($buildArguments + '-p:DeployToGame=false')
-    foreach ($test in @('test_regressions.ps1', 'test_server_component.ps1')) {
+    $be = Test-Path -LiteralPath (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')
+    $projects = if ($be) {
+        @('IL2CPP/ObjectsPreview.IL2CPP.csproj','ServerMod/ObjectsPreview.Server/ObjectsPreview.Server.csproj')
+    } else { 'ObjectsPreview.sln' }
+    $clientOutput = if ($be) { "IL2CPP/bin/$Configuration/net10.0" } else { "bin/$Configuration/Volcano-ObjectsPreview" }
+    $serverTarget = if ($be) { 'BE/' } else { '' }
+    $buildArguments = @('-c', $Configuration, "-p:GamePath=$game", "-p:SPTRoot=$game")
+    foreach ($file in $projects) {
+        Run-Checked 'dotnet' (@('build', $file) + $buildArguments + '-p:DeployToGame=false')
+    }
+    $tests = if ($be) { 'test_il2cpp.ps1','test_server_component.ps1' } else { 'test_regressions.ps1','test_server_component.ps1' }
+    foreach ($test in $tests) {
         Run-Checked 'pwsh' @('-NoProfile', '-File', (Join-Path $PSScriptRoot $test),
             '-Configuration', $Configuration, '-GamePath', $game)
+    }
+    Run-Checked 'dotnet' @('run','--project','tools/IconCacheRegression','-c',$Configuration)
+    if ($be) {
+        Run-Checked 'pwsh' @('-NoProfile','-File',(Join-Path $PSScriptRoot 'audit_condition_templates.ps1'),'-GamePath',$game)
     }
 
     $backup = Join-Path $project ('artifacts/deployment-backups/' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
@@ -62,15 +74,17 @@ try {
     }
 
     # Both projects deploy; exact known legacy DLLs are removed by the server target.
-    Run-Checked 'dotnet' ($buildArguments + @('-p:DeployToGame=true', '--no-restore'))
+    foreach ($file in $projects) {
+        Run-Checked 'dotnet' (@('build', $file) + $buildArguments + @('-p:DeployToGame=true', '--no-restore'))
+    }
 
-    $clientSource = Join-Path $project "bin/$Configuration/Volcano-ObjectsPreview/Volcano-ObjectsPreview.dll"
-    $serverSource = Join-Path $project "ServerMod/ObjectsPreview.Server/bin/$Configuration/net10.0/Volcano-ObjectsPreview.Server.dll"
+    $clientSource = Join-Path $project "$clientOutput/Volcano-ObjectsPreview.dll"
+    $serverSource = Join-Path $project "ServerMod/ObjectsPreview.Server/bin/$serverTarget$Configuration/net10.0/Volcano-ObjectsPreview.Server.dll"
     $clientInstalled = Join-Path $clientDirectory 'Volcano-ObjectsPreview.dll'
     $serverInstalled = Join-Path $serverDirectory 'Volcano-ObjectsPreview.Server.dll'
     $clientHash = Assert-SameFile $clientSource $clientInstalled
     $serverHash = Assert-SameFile $serverSource $serverInstalled
-    $sourceData = Join-Path $project "bin/$Configuration/Volcano-ObjectsPreview/data"
+    $sourceData = Join-Path $project "$clientOutput/data"
     foreach ($file in Get-ChildItem -LiteralPath $sourceData -File -Recurse) {
         $relative = [IO.Path]::GetRelativePath($sourceData, $file.FullName)
         if ($relative -eq 'objective_guides.jsonc' -and $guideBefore) { continue }
@@ -79,15 +93,10 @@ try {
     if ($guideBefore -and (Get-FileHash -LiteralPath $guide).Hash -ne $guideBefore) {
         throw 'Custom objective guide changed during deployment.'
     }
-    # The requested folder rename is complete only after the backed-up former
-    # client directory is gone. Resolve and compare the exact absolute path first.
-    if (Test-Path -LiteralPath $legacyClientDirectory) {
-        $resolvedLegacyClient = (Resolve-Path -LiteralPath $legacyClientDirectory).Path
-        $expectedLegacyClient = [IO.Path]::GetFullPath((Join-Path $pluginsDirectory 'ObjectsPreview'))
-        if (-not $resolvedLegacyClient.Equals($expectedLegacyClient, [StringComparison]::OrdinalIgnoreCase)) {
-            throw "Refusing to remove unexpected legacy client directory: $resolvedLegacyClient"
-        }
-        Remove-Item -LiteralPath $resolvedLegacyClient -Recurse
+    # Leave any unrelated files in the legacy folder intact.
+    if ((Test-Path -LiteralPath $legacyClientDirectory) -and
+        @(Get-ChildItem -LiteralPath $legacyClientDirectory -Force).Count -eq 0) {
+        Remove-Item -LiteralPath $legacyClientDirectory
     }
     $clientAssemblies = @(Get-ChildItem -LiteralPath $pluginsDirectory -Filter '*ObjectsPreview*.dll' -File -Recurse)
     if ($clientAssemblies.Count -ne 1 -or $clientAssemblies[0].FullName -ne $clientInstalled) {

@@ -31,12 +31,12 @@ namespace ObjectsPreview.UI
                     return false;
                 }
 
-                Dictionary<Type, Sprite> icons =
+                var icons =
                     settings.StaticIcons.EffectIcons.EffectIcons;
                 string interfaceName = "I" + effectId;
-                foreach (KeyValuePair<Type, Sprite> entry in icons)
+                foreach (var entry in icons)
                 {
-                    Type effectType = entry.Key;
+                    var effectType = entry.Key;
                     if (effectType == null || entry.Value == null)
                     {
                         continue;

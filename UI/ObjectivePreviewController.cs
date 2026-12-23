@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,6 +19,9 @@ namespace ObjectsPreview.UI
 {
     internal sealed class ObjectivePreviewController : MonoBehaviour
     {
+#if IL2CPP
+        public ObjectivePreviewController(System.IntPtr pointer) : base(pointer) { }
+#endif
         private const string PreviewHostName = "ObjectsPreview.PreviewHost";
         private const string ItemImageName = "ObjectsPreview.ItemImage";
         private const string CountTextName = "ObjectsPreview.Count";
@@ -472,7 +475,7 @@ namespace ObjectsPreview.UI
             Transform existingText = buttonObject.transform.Find(BuildButtonTextName);
             GameObject textObject = existingText != null
                 ? existingText.gameObject
-                : new GameObject(BuildButtonTextName, typeof(RectTransform), typeof(TextMeshProUGUI));
+                : RuntimeApi.Create(BuildButtonTextName, typeof(RectTransform), typeof(TextMeshProUGUI));
             textObject.transform.SetParent(buttonObject.transform, false);
             textObject.SetActive(true);
             RectTransform textRect = (RectTransform)textObject.transform;
@@ -620,7 +623,7 @@ namespace ObjectsPreview.UI
             Transform existingText = pinObject.transform.Find(MapPinTextName);
             GameObject textObject = existingText != null
                 ? existingText.gameObject
-                : new GameObject(MapPinTextName, typeof(RectTransform), typeof(TextMeshProUGUI));
+                : RuntimeApi.Create(MapPinTextName, typeof(RectTransform), typeof(TextMeshProUGUI));
             textObject.transform.SetParent(pinObject.transform, false);
             textObject.SetActive(true);
             RectTransform textRect = (RectTransform)textObject.transform;
@@ -661,12 +664,12 @@ namespace ObjectsPreview.UI
             Transform slot = parent.Find(name + ".Slot");
             if (slot == null)
             {
-                slot = new GameObject(name + ".Slot", typeof(RectTransform)).transform;
+                slot = RuntimeApi.Create(name + ".Slot", typeof(RectTransform)).transform;
                 slot.SetParent(parent, false);
             }
             Transform existing = slot.Find(name) ?? parent.Find(name) ?? _hostIcon.transform.Find(name);
             GameObject button = existing != null ? existing.gameObject :
-                new GameObject(name, typeof(RectTransform), typeof(Image));
+                RuntimeApi.Create(name, typeof(RectTransform), typeof(Image));
             button.transform.SetParent(slot, false);
             slot.gameObject.SetActive(true);
             return button;
@@ -2067,7 +2070,7 @@ namespace ObjectsPreview.UI
             }
             else
             {
-                hostObject = new GameObject(PreviewHostName, typeof(RectTransform), typeof(Image));
+                hostObject = RuntimeApi.Create(PreviewHostName, typeof(RectTransform), typeof(Image));
                 hostObject.transform.SetParent(parent, false);
                 hostObject.SetActive(false);
             }
@@ -2170,7 +2173,7 @@ namespace ObjectsPreview.UI
         private Image EnsureImage(string name, float padding)
         {
             Transform existing = _hostIcon.transform.Find(name);
-            GameObject gameObject = existing != null ? existing.gameObject : new GameObject(name, typeof(RectTransform), typeof(Image));
+            GameObject gameObject = existing != null ? existing.gameObject : RuntimeApi.Create(name, typeof(RectTransform), typeof(Image));
             gameObject.transform.SetParent(_hostIcon.transform, false);
             gameObject.SetActive(true);
             RectTransform rect = gameObject.GetComponent<RectTransform>();
@@ -2184,7 +2187,7 @@ namespace ObjectsPreview.UI
         private TMP_Text EnsureText(string name, TMP_Text source, TextAlignmentOptions alignment, float fontSize, Color color)
         {
             Transform existing = _hostIcon.transform.Find(name);
-            GameObject gameObject = existing != null ? existing.gameObject : new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            GameObject gameObject = existing != null ? existing.gameObject : RuntimeApi.Create(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             gameObject.transform.SetParent(_hostIcon.transform, false);
             gameObject.SetActive(true);
             RectTransform rect = gameObject.GetComponent<RectTransform>();

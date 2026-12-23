@@ -2,7 +2,12 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+#if IL2CPP
+using Il2CppSystem.Threading.Tasks;
+using QuestListItem = EFT.UI.QuestListItemView;
+#else
 using System.Threading.Tasks;
+#endif
 using BepInEx.Bootstrap;
 using Comfort.Common;
 using EFT;
@@ -47,7 +52,11 @@ namespace ObjectsPreview.Integrations
         private static bool _returnInProgress;
         private static object _returnButtonTabs;
         private static object _returnButtonMapTab;
+#if IL2CPP
+        private static PropertyInfo _returnButtonSelectedTabField;
+#else
         private static FieldInfo _returnButtonSelectedTabField;
+#endif
 
         private enum ReturnDestination
         {
@@ -56,7 +65,16 @@ namespace ObjectsPreview.Integrations
             PlayerTasks
         }
 
-        internal static bool IsAvailable => Settings.MapsEnabled && Chainloader.PluginInfos.ContainsKey(PluginId);
+#if IL2CPP
+        private static IDictionary<string, BepInEx.PluginInfo> Plugins =>
+            BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins;
+        private const EInventoryTab QuestTab = EInventoryTab.Quests;
+#else
+        private static IDictionary<string, BepInEx.PluginInfo> Plugins => Chainloader.PluginInfos;
+        private const EInventoryTab QuestTab = EInventoryTab.Notes;
+#endif
+
+        internal static bool IsAvailable => Settings.MapsEnabled && Plugins.ContainsKey(PluginId);
 
         internal static bool IsInRaid
         {
@@ -1888,7 +1906,7 @@ namespace ObjectsPreview.Integrations
                 return;
             }
 
-            var sessionObject = new GameObject("ObjectsPreview.AreaBoundarySession");
+            var sessionObject = RuntimeApi.Create("ObjectsPreview.AreaBoundarySession");
             sessionObject.transform.SetParent(ObjectsPreviewPlugin.Instance.transform, false);
             _temporaryAreaOverlaySession = sessionObject;
             _activeAreaOverlaySession =
@@ -1924,7 +1942,7 @@ namespace ObjectsPreview.Integrations
                     return;
                 }
 
-                var root = new GameObject("ObjectsPreview.AreaBoundary", typeof(RectTransform));
+                var root = RuntimeApi.Create("ObjectsPreview.AreaBoundary", typeof(RectTransform));
                 root.layer = markerContainer.layer;
                 root.transform.SetParent(markerContainer.transform, false);
                 RectTransform rootRect = root.GetComponent<RectTransform>();
@@ -1956,7 +1974,7 @@ namespace ObjectsPreview.Integrations
                         continue;
                     }
 
-                    var shapeObject = new GameObject(
+                    var shapeObject = RuntimeApi.Create(
                         "Zone" + i,
                         typeof(RectTransform),
                         typeof(CanvasRenderer),
@@ -2119,7 +2137,7 @@ namespace ObjectsPreview.Integrations
 
         private static object GetMapScreen()
         {
-            if (!Chainloader.PluginInfos.TryGetValue(PluginId, out BepInEx.PluginInfo info) || info.Instance == null)
+            if (!Plugins.TryGetValue(PluginId, out BepInEx.PluginInfo info) || info.Instance == null)
             {
                 return null;
             }
@@ -2173,8 +2191,8 @@ namespace ObjectsPreview.Integrations
                 return false;
             }
 
-            FieldInfo tabsField = AccessTools.Field(typeof(InventoryScreen), "_tabs");
-            FieldInfo dictionaryField = AccessTools.Field(typeof(InventoryScreen), "_tabDictionary");
+            var tabsField = RuntimeApi.Member(typeof(InventoryScreen), "_tabs");
+            var dictionaryField = RuntimeApi.Member(typeof(InventoryScreen), "_tabDictionary");
             object tabs = tabsField != null ? tabsField.GetValue(activeScreen) : null;
             object dictionary = dictionaryField != null ? dictionaryField.GetValue(activeScreen) : null;
             if (tabs == null || dictionary == null)
@@ -2217,10 +2235,10 @@ namespace ObjectsPreview.Integrations
                 return false;
             }
 
-            FieldInfo selectedTabField = AccessTools.Field(tabs.GetType(), "_selectedTab");
-            FieldInfo changingSelectionField = AccessTools.Field(tabs.GetType(), "_isChangingSelection");
-            FieldInfo tabSelectedField = AccessTools.Field(tabType, "_selected");
-            FieldInfo controllerField = AccessTools.Field(tabType, "Controller");
+            var selectedTabField = RuntimeApi.Member(tabs.GetType(), "_selectedTab");
+            var changingSelectionField = RuntimeApi.Member(tabs.GetType(), "_isChangingSelection");
+            var tabSelectedField = RuntimeApi.Member(tabType, "_selected");
+            var controllerField = RuntimeApi.Member(tabType, "Controller");
 
             object selectedTab = selectedTabField != null
                 ? selectedTabField.GetValue(tabs)
@@ -2317,24 +2335,32 @@ namespace ObjectsPreview.Integrations
 
                     // This delegate is the task bar's actual top-level navigation request.
                     // Calling it directly avoids manufacturing a UI click or toggle change.
-                    FieldInfo pressedField = AccessTools.Field(typeof(MenuTaskBar), "OnTaskBarButtonPressed");
+#if IL2CPP
+                    var pressed = taskBar.OnTaskBarButtonPressedField;
+#else
+                    var pressedField = RuntimeApi.Member(typeof(MenuTaskBar), "OnTaskBarButtonPressed");
                     var pressed = pressedField != null
                         ? pressedField.GetValue(taskBar) as Action<EMenuType, bool>
                         : null;
+#endif
                     if (pressed != null)
                     {
-                        pressed(menuType, true);
+                        pressed.Invoke(menuType, true);
                         ObjectsPreviewPlugin.LogDebug("Requested menu screen through the task-bar navigation event: " + menuType);
                         return true;
                     }
 
                     // Compatibility fallback for versions where the private navigation
                     // delegate has changed but the original task-bar toggle still exists.
-                    FieldInfo togglesField = AccessTools.Field(typeof(MenuTaskBar), "_toggleButtons");
+#if IL2CPP
+                    taskBar._toggleButtons.TryGetValue(menuType, out var toggle);
+#else
+                    var togglesField = RuntimeApi.Member(typeof(MenuTaskBar), "_toggleButtons");
                     object toggles = togglesField != null ? togglesField.GetValue(taskBar) : null;
                     var dictionary = toggles as IDictionary;
                     object toggleObject = dictionary != null ? dictionary[menuType] : null;
                     var toggle = toggleObject as UnityEngine.UI.Toggle;
+#endif
                     if (toggle != null && !toggle.isOn)
                     {
                         toggle.isOn = true;
@@ -2533,7 +2559,7 @@ namespace ObjectsPreview.Integrations
                 for (int frame = 0; frame < 120; frame++)
                 {
                     InventoryScreen screen = FindActiveInventoryScreen();
-                    if (screen != null && TrySwitchToInventoryTab(screen, EInventoryTab.Notes))
+                    if (screen != null && TrySwitchToInventoryTab(screen, QuestTab))
                     {
                         taskPageOpened = true;
                         break;
@@ -2593,7 +2619,7 @@ namespace ObjectsPreview.Integrations
                                 traderPrepared = true;
                             }
 
-                            FieldInfo tabsField = AccessTools.Field(typeof(TraderScreensGroup), "_tabsHeader");
+                            var tabsField = RuntimeApi.Member(typeof(TraderScreensGroup), "_tabsHeader");
                             object tabs = tabsField != null ? tabsField.GetValue(traderScreen) : null;
                             if (TrySelectInitializedTab(tabs, traderScreen._tasksTab))
                             {
@@ -2685,7 +2711,7 @@ namespace ObjectsPreview.Integrations
         private static bool TryRestorePlayerQuest(Quest quest)
         {
             NotesTask[] tasks = Resources.FindObjectsOfTypeAll<NotesTask>();
-            FieldInfo questField = AccessTools.Field(typeof(NotesTask), "_quest");
+            var questField = RuntimeApi.Member(typeof(NotesTask), "_quest");
             for (int i = 0; i < tasks.Length; i++)
             {
                 NotesTask task = tasks[i];
@@ -2715,9 +2741,13 @@ namespace ObjectsPreview.Integrations
 
             try
             {
-                FieldInfo tabsField = AccessTools.Field(typeof(InventoryScreen), "_tabs");
-                FieldInfo dictionaryField = AccessTools.Field(typeof(InventoryScreen), "_tabDictionary");
+                var tabsField = RuntimeApi.Member(typeof(InventoryScreen), "_tabs");
+                var dictionaryField = RuntimeApi.Member(typeof(InventoryScreen), "_tabDictionary");
                 _returnButtonTabs = tabsField != null ? tabsField.GetValue(screen) : null;
+#if IL2CPP
+                if (screen._tabDictionary.TryGetValue(EInventoryTab.Map, out var mapTab))
+                    _returnButtonMapTab = mapTab;
+#else
                 var dictionary = dictionaryField != null
                     ? dictionaryField.GetValue(screen) as IDictionary
                     : null;
@@ -2726,8 +2756,9 @@ namespace ObjectsPreview.Integrations
                     _returnButtonMapTab = dictionary[EInventoryTab.Map];
                 }
 
+#endif
                 _returnButtonSelectedTabField = _returnButtonTabs != null
-                    ? AccessTools.Field(_returnButtonTabs.GetType(), "_selectedTab")
+                    ? RuntimeApi.Member(_returnButtonTabs.GetType(), "_selectedTab")
                     : null;
             }
             catch (Exception ex)
@@ -2878,6 +2909,9 @@ namespace ObjectsPreview.Integrations
 
         private sealed class MapReturnButtonLifetime : MonoBehaviour
         {
+#if IL2CPP
+            public MapReturnButtonLifetime(System.IntPtr pointer) : base(pointer) { }
+#endif
             private void Update()
             {
                 if (!IsReturnButtonValid(gameObject))
@@ -2894,6 +2928,9 @@ namespace ObjectsPreview.Integrations
 
         private sealed class AreaCycleButtonLifetime : MonoBehaviour
         {
+#if IL2CPP
+            public AreaCycleButtonLifetime(System.IntPtr pointer) : base(pointer) { }
+#endif
             private void Update()
             {
                 if (!ReferenceEquals(_areaCycleButtonObject, gameObject) ||
@@ -2914,6 +2951,9 @@ namespace ObjectsPreview.Integrations
 
         private sealed class ExternalReturnButtonLifetime : MonoBehaviour
         {
+#if IL2CPP
+            public ExternalReturnButtonLifetime(System.IntPtr pointer) : base(pointer) { }
+#endif
             private GameObject _destinationRoot;
 
             internal void Configure(GameObject destinationRoot)
@@ -2938,6 +2978,9 @@ namespace ObjectsPreview.Integrations
 
         private sealed class DynamicMapAreaOverlaySession : MonoBehaviour
         {
+#if IL2CPP
+            public DynamicMapAreaOverlaySession(System.IntPtr pointer) : base(pointer) { }
+#endif
             private object _mapView;
             private ObjectiveAreaPreview _initialArea;
             private readonly List<ObjectiveAreaPreview> _areas =
@@ -3129,6 +3172,9 @@ namespace ObjectsPreview.Integrations
 
         private sealed class DynamicMapAreaOverlayLifetime : MonoBehaviour
         {
+#if IL2CPP
+            public DynamicMapAreaOverlayLifetime(System.IntPtr pointer) : base(pointer) { }
+#endif
             private object _mapView;
             private EventInfo _levelSelectedEvent;
             private Action<int> _levelSelectedHandler;

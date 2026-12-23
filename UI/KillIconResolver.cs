@@ -282,7 +282,7 @@ namespace ObjectsPreview.UI
                 texture.name = "ObjectsPreview.WeaponCategoryTexture." + fileName;
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.filterMode = FilterMode.Bilinear;
-                if (!texture.LoadImage(File.ReadAllBytes(path), false))
+                if (!texture.LoadImage(File.ReadAllBytes(path)))
                 {
                     UnityEngine.Object.Destroy(texture);
                     return false;

@@ -3,4 +3,5 @@ obj/
 GamePaths.props
 *.user
 *.suo
-
+/artifacts/deployment-backups/
+/artifacts/*.log

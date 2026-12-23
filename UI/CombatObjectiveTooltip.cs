@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -42,7 +42,7 @@ namespace ObjectsPreview.UI
                 return;
             }
 
-            _current = new GameObject(
+            _current = RuntimeApi.Create(
                 "ObjectsPreview.CombatTooltip",
                 typeof(RectTransform),
                 typeof(CanvasRenderer),
@@ -93,6 +93,9 @@ namespace ObjectsPreview.UI
 
         private sealed class CombatTooltipView : MonoBehaviour
         {
+#if IL2CPP
+            public CombatTooltipView(System.IntPtr pointer) : base(pointer) { }
+#endif
             private const float Width = 680f;
             private const float Height = 440f;
             private const float VisualWidth = 225f;
@@ -715,7 +718,7 @@ namespace ObjectsPreview.UI
 
                     bool statusAvailable = TryEquipmentSatisfied(condition, out bool satisfied);
                     AddEquipmentPages(
-                        condition.equipmentInclusive,
+                        RuntimeApi.Groups(condition.equipmentInclusive),
                         "必须",
                         false,
                         conditionIndex,
@@ -723,7 +726,7 @@ namespace ObjectsPreview.UI
                         statusAvailable,
                         satisfied);
                     AddEquipmentPages(
-                        condition.equipmentExclusive,
+                        RuntimeApi.Groups(condition.equipmentExclusive),
                         "禁止",
                         true,
                         conditionIndex,
@@ -1134,7 +1137,7 @@ namespace ObjectsPreview.UI
                         continue;
                     }
 
-                    string[][] exclusive = condition.equipmentExclusive;
+                    string[][] exclusive = RuntimeApi.Groups(condition.equipmentExclusive);
                     if (exclusive != null)
                     {
                         var conflicts = new List<string>();
@@ -1154,7 +1157,7 @@ namespace ObjectsPreview.UI
                         }
                     }
 
-                    string[][] inclusive = condition.equipmentInclusive;
+                    string[][] inclusive = RuntimeApi.Groups(condition.equipmentInclusive);
                     if (inclusive == null || inclusive.Length == 0)
                     {
                         continue;
@@ -1947,7 +1950,7 @@ namespace ObjectsPreview.UI
                 if (combat.ResetOnSessionEnd &&
                     (model.Composition == null || model.Composition.Root == null ||
                      model.Composition.Root.Condition == null ||
-                     !model.Composition.Root.Condition.resetOnSessionEnd))
+                     !RuntimeApi.Resets(model.Composition.Root.Condition)))
                 {
                     builder.AppendLine("限制：必须在单局内完成");
                 }
@@ -2035,7 +2038,7 @@ namespace ObjectsPreview.UI
                 float size,
                 Color color)
             {
-                var gameObject = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+                var gameObject = RuntimeApi.Create(name, typeof(RectTransform), typeof(TextMeshProUGUI));
                 gameObject.transform.SetParent(parent, false);
                 TMP_Text text = gameObject.GetComponent<TMP_Text>();
                 if (_font != null)
@@ -2051,7 +2054,7 @@ namespace ObjectsPreview.UI
 
             private static Image CreateImage(string name, Transform parent)
             {
-                var gameObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var gameObject = RuntimeApi.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 gameObject.transform.SetParent(parent, false);
                 Image image = gameObject.GetComponent<Image>();
                 image.raycastTarget = false;
@@ -2060,7 +2063,7 @@ namespace ObjectsPreview.UI
 
             private static RectTransform CreateRect(string name, Transform parent)
             {
-                var gameObject = new GameObject(name, typeof(RectTransform));
+                var gameObject = RuntimeApi.Create(name, typeof(RectTransform));
                 gameObject.transform.SetParent(parent, false);
                 return gameObject.GetComponent<RectTransform>();
             }
@@ -2122,7 +2125,7 @@ namespace ObjectsPreview.UI
                 UnityEngine.Object.Destroy(existing.gameObject);
             }
 
-            var rootObject = new GameObject("ObjectsPreview.BodyDiagram", typeof(RectTransform));
+            var rootObject = RuntimeApi.Create("ObjectsPreview.BodyDiagram", typeof(RectTransform));
             rootObject.transform.SetParent(parent, false);
             RectTransform root = rootObject.GetComponent<RectTransform>();
             root.anchorMin = new Vector2(0.5f, 0.5f);
@@ -2172,7 +2175,7 @@ namespace ObjectsPreview.UI
             for (int i = 0; i < parts.Count; i++)
             {
                 FallbackPartDefinition part = parts[i];
-                var gameObject = new GameObject(
+                var gameObject = RuntimeApi.Create(
                     "Fallback." + part.Name,
                     typeof(RectTransform),
                     typeof(CanvasRenderer),
@@ -2335,7 +2338,7 @@ namespace ObjectsPreview.UI
             NativePartSnapshot part,
             bool isTarget)
         {
-            var gameObject = new GameObject(part.Name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var gameObject = RuntimeApi.Create(part.Name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             gameObject.transform.SetParent(targetRoot, false);
             RectTransform rect = gameObject.GetComponent<RectTransform>();
             rect.anchorMin = part.NormalizedPosition;

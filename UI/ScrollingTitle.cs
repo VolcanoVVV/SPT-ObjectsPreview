@@ -10,6 +10,9 @@ namespace ObjectsPreview.UI
     /// </summary>
     internal sealed class ScrollingTitle : MonoBehaviour
     {
+#if IL2CPP
+        public ScrollingTitle(System.IntPtr pointer) : base(pointer) { }
+#endif
         private const float PixelsPerSecond = 38f;
         private const float EdgePauseSeconds = 0.85f;
         private TMP_Text _text;

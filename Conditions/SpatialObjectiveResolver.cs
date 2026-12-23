@@ -18,6 +18,13 @@ namespace ObjectsPreview.Conditions
         {
             if (condition == null || !visited.Add(condition)) return;
             if (condition is ConditionVisitPlace visit) Add(visit.target, zones);
+#if IL2CPP
+            if (condition is ConditionLocationTrigger trigger) Add(trigger.target, zones);
+            if (condition is ConditionSearchAndDestroy destroy && destroy.target != null)
+                foreach (string id in destroy.target) Add(id, zones);
+            if (condition is ConditionZone zone && zone.zoneIds != null)
+                foreach (string id in zone.zoneIds) Add(id, zones);
+#endif
             if (condition is ConditionInZone area && area.zoneIds != null)
                 foreach (string id in area.zoneIds) Add(id, zones);
             foreach (Condition child in ConditionTemplateRegistry.DirectChildren(condition))

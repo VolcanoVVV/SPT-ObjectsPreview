@@ -261,7 +261,7 @@ namespace ObjectsPreview.UI
                     return false;
                 }
 
-                foreach (KeyValuePair<MongoID, ItemTemplate> entry in factory.ItemTemplates)
+                foreach (var entry in factory.ItemTemplates)
                 {
                     MedsTemplate meds = entry.Value as MedsTemplate;
                     if (meds == null || string.IsNullOrEmpty(meds.StimulatorBuffs) ||

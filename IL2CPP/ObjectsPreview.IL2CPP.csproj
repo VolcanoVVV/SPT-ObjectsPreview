@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\GamePaths.props" Condition="Exists('..\GamePaths.props')" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Volcano-ObjectsPreview</AssemblyName>
+    <RootNamespace>ObjectsPreview</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DefineConstants>$(DefineConstants);IL2CPP</DefineConstants>
+    <GamePath50 Condition="'$(GamePath50)' == ''">$(MSBuildProjectDirectory)\..\..\..\EFToffline - 5.0debug</GamePath50>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath50)</GamePath>
+    <Bep>$(GamePath)\BepInEx</Bep>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+    <PluginOutputPath>$(Bep)\plugins\Volcano-ObjectsPreview</PluginOutputPath>
+    <LegacyPluginOutputPath>$(Bep)\plugins\ObjectsPreview</LegacyPluginOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\*.cs;..\Properties\AssemblyInfo.cs;..\Conditions\*.cs;..\Models\*.cs;..\Integrations\*.cs;..\Patches\*.cs;..\UI\*.cs" />
+    <Reference Include="$(Bep)\core\0Harmony.dll;$(Bep)\core\BepInEx.Core.dll;$(Bep)\core\BepInEx.Unity.IL2CPP.dll;$(Bep)\core\Il2CppInterop.Runtime.dll;$(Bep)\core\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(Bep)\plugins\Newtonsoft.Json.dll;$(Bep)\plugins\sptushonka\SPTushonka.Common.dll" Private="false" />
+    <Reference Include="$(Bep)\interop\Assembly-CSharp.dll;$(Bep)\interop\BitPacking.dll;$(Bep)\interop\PlayerEnums.dll;$(Bep)\interop\RenderStack.dll;$(Bep)\interop\Il2Cppmscorlib.dll;$(Bep)\interop\Il2CppSystem.dll;$(Bep)\interop\Il2CppSystem.Core.dll;$(Bep)\interop\Comfort*.dll;$(Bep)\interop\CoreServices.dll;$(Bep)\interop\DOTween.dll;$(Bep)\interop\Diz.Binding.dll;$(Bep)\interop\Sirenix.Serialization.dll;$(Bep)\interop\Unity.TextMeshPro.dll;$(Bep)\interop\UnityEngine*.dll" Private="false" />
+    <Content Include="..\Data\*.jsonc;..\Data\*.md;..\Data\portraits\*.png;..\Data\portraits\*.md" CopyToOutputDirectory="PreserveNewest">
+      <Link>data\%(Filename)%(Extension)</Link>
+      <Link Condition="'%(Extension)' == '.png' Or '%(Identity)' == '..\Data\portraits\NOTICE.md'">data\portraits\%(Filename)%(Extension)</Link>
+    </Content>
+  </ItemGroup>
+  <Target Name="DeployClient" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginOutputPath)" />
+    <Copy SourceFiles="%(Content.Identity)" DestinationFiles="$(PluginOutputPath)\%(Content.Link)" Condition="'%(Content.Filename)' != 'objective_guides' Or !Exists('$(PluginOutputPath)\data\objective_guides.jsonc')" />
+    <Delete Files="$(Bep)\plugins\ObjectsPreview.dll;$(PluginOutputPath)\ObjectsPreview.dll;$(LegacyPluginOutputPath)\ObjectsPreview.dll;$(LegacyPluginOutputPath)\Volcano-ObjectsPreview.dll" />
+  </Target>
+</Project>

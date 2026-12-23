@@ -286,6 +286,12 @@ namespace ObjectsPreview.Integrations
                 }
             }
 
+#if IL2CPP
+            if (condition is ConditionZone zone && zone.zoneIds != null)
+                foreach (string id in zone.zoneIds) AddKey(id, zoneIds);
+            if (condition is ConditionSearchAndDestroy destroy && destroy.target != null)
+                foreach (string id in destroy.target) AddKey(id, zoneIds);
+#endif
             AddKey(ReadStringMember(condition, "zoneId"), zoneIds);
             AddKey(ReadStringMember(condition, "zoneID"), zoneIds);
             AddKey(ReadStringMember(condition, "exitName"), zoneIds);

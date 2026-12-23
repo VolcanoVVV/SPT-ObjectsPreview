@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+#if IL2CPP
+using SPTushonka.Common.Http;
+#else
 using SPT.Common.Http;
+#endif
 
 namespace ObjectsPreview.Integrations
 {

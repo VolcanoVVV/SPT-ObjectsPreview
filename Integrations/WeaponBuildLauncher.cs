@@ -296,7 +296,7 @@ namespace ObjectsPreview.Integrations
         {
             unlocked = true;
             MenuTaskBar[] taskBars = Resources.FindObjectsOfTypeAll<MenuTaskBar>();
-            var field = AccessTools.Field(typeof(MenuTaskBar), "_isEditBuildActive");
+            var field = RuntimeApi.Member(typeof(MenuTaskBar), "_isEditBuildActive");
             if (field == null)
             {
                 return false;

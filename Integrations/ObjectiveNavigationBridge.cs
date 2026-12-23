@@ -2,7 +2,12 @@ using System;
 using System.Collections;
 using System.Linq;
 using System.Reflection;
+#if IL2CPP
+using Il2CppSystem.Threading.Tasks;
+using QuestListItem = EFT.UI.QuestListItemView;
+#else
 using System.Threading.Tasks;
+#endif
 using Comfort.Common;
 using EFT;
 using EFT.Hideout;
@@ -107,9 +112,9 @@ namespace ObjectsPreview.Integrations
             {
                 screen.SelectTrader(trader);
             }
-            object tabs = AccessTools.Field(typeof(TraderScreensGroup), "_tabsHeader")
+            object tabs = RuntimeApi.Member(typeof(TraderScreensGroup), "_tabsHeader")
                 ?.GetValue(screen);
-            object tradingTab = AccessTools.Field(typeof(TraderScreensGroup), "_tradingTab")
+            object tradingTab = RuntimeApi.Member(typeof(TraderScreensGroup), "_tradingTab")
                 ?.GetValue(screen);
             for (int frame = 0; frame < 120; frame++)
             {
@@ -120,7 +125,7 @@ namespace ObjectsPreview.Integrations
                 yield return null;
             }
 
-            DefaultUIButton closeButton = AccessTools.Field(
+            DefaultUIButton closeButton = RuntimeApi.Member(
                 typeof(TraderScreensGroup),
                 "_closeButton")?.GetValue(screen) as DefaultUIButton;
             DynamicMapsBridge.EnsureExternalReturnButton(closeButton, screen.gameObject);
@@ -164,7 +169,7 @@ namespace ObjectsPreview.Integrations
             AreaData area = Singleton<HideoutRepresentation>.Instance.AreaDatas
                 .FirstOrDefault(value => value != null && value.Template != null &&
                     (int)value.Template.Type == requestedAreaType);
-            object overlay = AccessTools.Field(
+            object overlay = RuntimeApi.Member(
                 typeof(HideoutScreenRear),
                 "_hideoutScreenOverlay")?.GetValue(screen);
             if (area != null && overlay != null)
@@ -206,7 +211,7 @@ namespace ObjectsPreview.Integrations
             }
 
             DefaultUIButton returnToMenu = overlay != null
-                ? AccessTools.Field(overlay.GetType(), "_returnToMenuButtonSpawner")
+                ? RuntimeApi.Member(overlay.GetType(), "_returnToMenuButtonSpawner")
                     ?.GetValue(overlay) as DefaultUIButton
                 : null;
             DynamicMapsBridge.EnsureExternalReturnButton(returnToMenu, screen.gameObject);

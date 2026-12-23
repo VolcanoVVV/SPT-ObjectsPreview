@@ -144,7 +144,7 @@ namespace ObjectsPreview.Integrations
                 texture.name = "ObjectsPreview.PortraitTexture." + entry.Key;
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.filterMode = FilterMode.Bilinear;
-                if (!texture.LoadImage(bytes, false))
+                if (!texture.LoadImage(bytes))
                 {
                     UnityEngine.Object.Destroy(texture);
                     return false;

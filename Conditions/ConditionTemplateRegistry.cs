@@ -46,6 +46,10 @@ namespace ObjectsPreview.Conditions
 
             Register("Kills", "击杀", ObjectiveConditionRole.Primary, 30);
             Register("Shots", "命中部位", ObjectiveConditionRole.Primary, 30);
+            Register("CompletableItem", "完成物品目标", ObjectiveConditionRole.Primary, 30);
+            Register("HasItem", "持有物品", ObjectiveConditionRole.Primary, 30);
+            Register("LocationTrigger", "地点触发器", ObjectiveConditionRole.Location, 51);
+            Register("SearchAndDestroy", "搜索并摧毁", ObjectiveConditionRole.Primary, 30);
             Register("FindItem", "寻找物品", ObjectiveConditionRole.Primary, 30);
             Register("HandoverItem", "上交物品", ObjectiveConditionRole.Primary, 30);
             Register("WeaponAssembly", "武器组装", ObjectiveConditionRole.Primary, 30);

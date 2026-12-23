@@ -96,6 +96,7 @@
     <Compile Include="UI\ObjectivePreviewController.cs" />
     <Compile Include="ObjectsPreviewPlugin.cs" />
     <Compile Include="Settings.cs" />
+    <Compile Include="RuntimeApi.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System" />

@@ -542,7 +542,12 @@ namespace ObjectsPreview.Conditions
             {
                 SetPrimaryAction(action, ObjectiveActionKind.LeaveItemAtLocation);
                 action.DurationSeconds = Math.Max(action.DurationSeconds, leaveItem.plantTime);
+#if IL2CPP
+                if (leaveItem.zoneIds != null)
+                    foreach (string zone in leaveItem.zoneIds) AddUnique((zone ?? string.Empty).Trim(), action.ZoneIds);
+#else
                 AddUnique((leaveItem.zoneId ?? string.Empty).Trim(), action.ZoneIds);
+#endif
             }
 
             var placeBeacon = condition as ConditionPlaceBeacon;
@@ -550,7 +555,12 @@ namespace ObjectsPreview.Conditions
             {
                 SetPrimaryAction(action, ObjectiveActionKind.PlaceBeacon);
                 action.DurationSeconds = Math.Max(action.DurationSeconds, placeBeacon.plantTime);
+#if IL2CPP
+                if (placeBeacon.zoneIds != null)
+                    foreach (string zone in placeBeacon.zoneIds) AddUnique((zone ?? string.Empty).Trim(), action.ZoneIds);
+#else
                 AddUnique((placeBeacon.zoneId ?? string.Empty).Trim(), action.ZoneIds);
+#endif
             }
 
             var launchFlare = condition as ConditionLaunchFlare;
@@ -697,7 +707,7 @@ namespace ObjectsPreview.Conditions
                 // instead of the nested Kills/Shots condition (for example the
                 // three Goons objectives). Preserve either form in the tooltip.
                 ResetOnSessionEnd = hit.resetOnSessionEnd ||
-                    (root != null && root.resetOnSessionEnd),
+                    (root != null && RuntimeApi.Resets(root)),
                 InclusiveWeaponModGroups = hit.weaponModsInclusive != null ? hit.weaponModsInclusive.Length : 0,
                 ExclusiveWeaponModGroups = hit.weaponModsExclusive != null ? hit.weaponModsExclusive.Length : 0,
                 InclusiveEnemyEquipmentGroups = hit.enemyEquipmentInclusive != null ? hit.enemyEquipmentInclusive.Length : 0,
@@ -715,9 +725,13 @@ namespace ObjectsPreview.Conditions
             }
             AddStrings(hit.weapon, combat.WeaponTemplateIds);
             AddStrings(hit.weaponCategories, combat.WeaponCategoryIds);
+#if IL2CPP
+            AddStrings(hit.weaponCaliber, combat.WeaponCalibers);
+#else
             AddReflectedStringArray(hit, "weaponCaliber", combat.WeaponCalibers);
-            AddStringGroups(hit.weaponModsInclusive, combat.WeaponModsInclusive);
-            AddStringGroups(hit.weaponModsExclusive, combat.WeaponModsExclusive);
+#endif
+            AddStringGroups(RuntimeApi.Groups(hit.weaponModsInclusive), combat.WeaponModsInclusive);
+            AddStringGroups(RuntimeApi.Groups(hit.weaponModsExclusive), combat.WeaponModsExclusive);
             CollectCombatZoneIds(root, combat.ZoneIds, new HashSet<Condition>());
             CollectEquipmentConditions(
                 root,
@@ -920,6 +934,7 @@ namespace ObjectsPreview.Conditions
             string name = condition.GetType().Name;
             return condition is ConditionFindItem ||
                    condition is ConditionHandoverItem ||
+                   name == "ConditionCompletableItem" ||
                    name == "ConditionLeaveItemAtLocation" ||
                    name == "ConditionPlaceBeacon" ||
                    name == "ConditionWeaponAssembly";
@@ -927,6 +942,11 @@ namespace ObjectsPreview.Conditions
 
         private static void AddTargets(Condition condition, List<string> targets)
         {
+            if (condition is ConditionOneTarget single)
+            {
+                AddUnique(single.target, targets);
+                return;
+            }
             var multiple = condition as ConditionMultipleTargets;
             if (multiple == null || multiple.target == null)
             {
@@ -952,6 +972,8 @@ namespace ObjectsPreview.Conditions
 
             string typeName = condition.GetType().Name;
             if (typeName == "ConditionVisitPlace" ||
+                typeName == "ConditionLocationTrigger" ||
+                typeName == "ConditionSearchAndDestroy" ||
                 typeName == "ConditionLocation" ||
                 typeName == "ConditionInZone" ||
                 typeName == "ConditionExitName" ||

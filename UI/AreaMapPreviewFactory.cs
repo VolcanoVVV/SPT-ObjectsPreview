@@ -55,7 +55,7 @@ namespace ObjectsPreview.UI
                 return null;
             }
 
-            var viewportObject = new GameObject(
+            var viewportObject = RuntimeApi.Create(
                 "ObjectsPreview.AreaMap",
                 typeof(RectTransform),
                 typeof(CanvasRenderer),
@@ -117,7 +117,7 @@ namespace ObjectsPreview.UI
             for (int i = 0; i < area.Shapes.Count; i++)
             {
                 ObjectiveAreaShape source = area.Shapes[i];
-                var graphicObject = new GameObject(
+                var graphicObject = RuntimeApi.Create(
                     "Zone" + i,
                     typeof(RectTransform),
                     typeof(CanvasRenderer),
@@ -215,14 +215,14 @@ namespace ObjectsPreview.UI
 
         private static RectTransform CreateRect(string name, Transform parent)
         {
-            var gameObject = new GameObject(name, typeof(RectTransform));
+            var gameObject = RuntimeApi.Create(name, typeof(RectTransform));
             gameObject.transform.SetParent(parent, false);
             return gameObject.GetComponent<RectTransform>();
         }
 
         private static Image CreateImage(string name, Transform parent)
         {
-            var gameObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var gameObject = RuntimeApi.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             gameObject.transform.SetParent(parent, false);
             Image image = gameObject.GetComponent<Image>();
             image.raycastTarget = false;
@@ -231,7 +231,7 @@ namespace ObjectsPreview.UI
 
         private static RectTransform CreateMapImage(string name, Transform parent, Sprite sprite)
         {
-            var gameObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
+            var gameObject = RuntimeApi.Create(name, typeof(RectTransform), typeof(CanvasRenderer));
             gameObject.transform.SetParent(parent, false);
             Type svgImageType = Type.GetType("Unity.VectorGraphics.SVGImage, Unity.VectorGraphics", false);
             if (svgImageType != null && typeof(Graphic).IsAssignableFrom(svgImageType))
@@ -264,7 +264,7 @@ namespace ObjectsPreview.UI
 
         private static TMP_Text CreateText(string name, Transform parent, TMP_FontAsset font)
         {
-            var gameObject = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            var gameObject = RuntimeApi.Create(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             gameObject.transform.SetParent(parent, false);
             TMP_Text text = gameObject.GetComponent<TMP_Text>();
             if (font != null)
@@ -278,6 +278,9 @@ namespace ObjectsPreview.UI
 
     internal sealed class AreaPolygonGraphic : MaskableGraphic
     {
+#if IL2CPP
+        public AreaPolygonGraphic(System.IntPtr pointer) : base(pointer) { }
+#endif
         private readonly List<Vector2> _points = new List<Vector2>();
         private Color _fill;
         private Color _stroke;
@@ -300,7 +303,11 @@ namespace ObjectsPreview.UI
             SetVerticesDirty();
         }
 
+#if IL2CPP
+        public override void OnPopulateMesh(VertexHelper helper)
+#else
         protected override void OnPopulateMesh(VertexHelper helper)
+#endif
         {
             helper.Clear();
             if (_points.Count < 3)

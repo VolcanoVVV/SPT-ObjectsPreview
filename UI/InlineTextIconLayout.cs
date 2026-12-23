@@ -11,6 +11,9 @@ namespace ObjectsPreview.UI
     /// </summary>
     internal sealed class InlineTextIconLayout : MonoBehaviour
     {
+#if IL2CPP
+        public InlineTextIconLayout(System.IntPtr pointer) : base(pointer) { }
+#endif
         private TMP_Text _text;
         private RectTransform _icon;
         private string _needle;

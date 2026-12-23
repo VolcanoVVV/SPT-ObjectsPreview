@@ -8,6 +8,10 @@
     <RootNamespace>ObjectsPreview.Server</RootNamespace>
     <Version>1.0.0</Version>
     <SPTRoot Condition="'$(SPTRoot)' == ''">..\..\..\..\EFToffline - 4.1debug</SPTRoot>
+    <IsBE Condition="Exists('$(SPTRoot)\BepInEx\core\BepInEx.Unity.IL2CPP.dll')">true</IsBE>
+    <DefineConstants Condition="'$(IsBE)' == 'true'">$(DefineConstants);SPT_5_BE</DefineConstants>
+    <OutputPath Condition="'$(IsBE)' == 'true'">bin\BE\$(Configuration)\</OutputPath>
+    <IntermediateOutputPath Condition="'$(IsBE)' == 'true'">obj\BE\$(Configuration)\</IntermediateOutputPath>
     <ServerModOutput>$(SPTRoot)\SPT_Runtime\user\mods\Volcano-ObjectsPreview</ServerModOutput>
     <LegacyServerModOutput>$(SPTRoot)\SPT_Runtime\user\mods\ObjectsPreview.Server</LegacyServerModOutput>
     <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>

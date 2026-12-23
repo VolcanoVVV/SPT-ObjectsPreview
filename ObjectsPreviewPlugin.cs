@@ -1,4 +1,8 @@
-﻿using System;
+using System;
+#if IL2CPP
+using BepInEx.Unity.IL2CPP.Utils.Collections;
+using Il2CppInterop.Runtime.Injection;
+#endif
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -9,7 +13,11 @@ using ObjectsPreview.UI;
 namespace ObjectsPreview
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+#if IL2CPP
+    public sealed class ObjectsPreviewPlugin : BepInEx.Unity.IL2CPP.BasePlugin
+#else
     public sealed class ObjectsPreviewPlugin : BaseUnityPlugin
+#endif
     {
         internal const string PluginGuid = "com.volcano.objects-preview";
         internal const string PluginName = "Volcano-ObjectsPreview 火山家的任务目标预览";
@@ -19,6 +27,44 @@ namespace ObjectsPreview
 
         private Harmony _harmony;
 
+#if IL2CPP
+        private BepInEx.Logging.ManualLogSource Logger => Log;
+
+        public override void Load()
+        {
+            foreach (Type type in typeof(ObjectsPreviewPlugin).Assembly.GetTypes())
+            {
+                if (type.IsSubclassOf(typeof(UnityEngine.MonoBehaviour)) && !type.IsAbstract &&
+                    !ClassInjector.IsTypeRegisteredInIl2Cpp(type))
+                    ClassInjector.RegisterTypeInIl2Cpp(type);
+            }
+            _driver = AddComponent<PreviewUpdate>();
+            Awake();
+#if DEBUG
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-objects-preview-smoke") >= 0)
+                NativeSmoke.Run();
+#endif
+        }
+
+        private PreviewUpdate _driver;
+        internal UnityEngine.Transform transform => _driver.transform;
+
+        internal void StartCoroutine(System.Collections.IEnumerator routine) =>
+            _driver.StartCoroutine(routine.WrapToIl2Cpp());
+
+        public override bool Unload()
+        {
+            UnityEngine.Object.Destroy(_driver);
+            OnDestroy();
+            return true;
+        }
+
+        public sealed class PreviewUpdate : UnityEngine.MonoBehaviour
+        {
+            public PreviewUpdate(IntPtr pointer) : base(pointer) { }
+            public void Update() => Instance?.Update();
+        }
+#endif
         private void Awake()
         {
             Instance = this;
@@ -58,7 +104,7 @@ namespace ObjectsPreview
                 try
                 {
                     _harmony.CreateClassProcessor(patchTypes[i]).Patch();
-                    LogDebug("Applied patch: " + patchTypes[i].Name);
+                    LogInfo("Applied patch: " + patchTypes[i].Name);
                 }
                 catch (Exception ex)
                 {

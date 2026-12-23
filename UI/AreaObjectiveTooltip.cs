@@ -35,7 +35,7 @@ namespace ObjectsPreview.UI
                 return;
             }
 
-            _current = new GameObject(
+            _current = RuntimeApi.Create(
                 "ObjectsPreview.AreaObjectiveTooltip",
                 typeof(RectTransform),
                 typeof(CanvasRenderer),
@@ -74,6 +74,9 @@ namespace ObjectsPreview.UI
 
         private sealed class AreaObjectiveTooltipView : MonoBehaviour
         {
+#if IL2CPP
+            public AreaObjectiveTooltipView(System.IntPtr pointer) : base(pointer) { }
+#endif
             private const float Width = 680f;
             private const float Height = 440f;
             private const float VisualWidth = 240f;
@@ -256,14 +259,14 @@ namespace ObjectsPreview.UI
 
             private static RectTransform CreateRect(string name, Transform parent)
             {
-                var gameObject = new GameObject(name, typeof(RectTransform));
+                var gameObject = RuntimeApi.Create(name, typeof(RectTransform));
                 gameObject.transform.SetParent(parent, false);
                 return gameObject.GetComponent<RectTransform>();
             }
 
             private static Image CreateImage(string name, Transform parent)
             {
-                var gameObject = new GameObject(
+                var gameObject = RuntimeApi.Create(
                     name,
                     typeof(RectTransform),
                     typeof(CanvasRenderer),
@@ -282,7 +285,7 @@ namespace ObjectsPreview.UI
                 float size,
                 Color color)
             {
-                var gameObject = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+                var gameObject = RuntimeApi.Create(name, typeof(RectTransform), typeof(TextMeshProUGUI));
                 gameObject.transform.SetParent(parent, false);
                 TMP_Text text = gameObject.GetComponent<TMP_Text>();
                 if (font != null)

@@ -10,7 +10,7 @@
 | `Integrations/` | Dynamic Maps、服务端元数据、离线坐标、角色图、自定义说明与枪匠推荐 |
 | `Patches/` | `QuestObjectiveView` 生命周期和可选隐藏目标补丁 |
 | `Data/` | 运行时 JSONC、角色图片与来源说明 |
-| `ServerMod/ObjectsPreview.Server/` | SPT 4.1/.NET 10 只读伴随组件 |
+| `ServerMod/ObjectsPreview.Server/` | SPT 4.1 与 5.0 BE 的 .NET 10 只读伴随组件 |
 | `tools/` | 条件审计、回归检查、构建与部署 |
 
 客户端程序集名为 `Volcano-ObjectsPreview`，根命名空间仍为 `ObjectsPreview`，BepInEx GUID 仍为 `com.volcano.objects-preview`。服务端 GUID 为 `com.volcano.objectspreview`，路由为 `/objects-preview/metadata`。正式版改名不改变这些兼容标识。
@@ -47,9 +47,13 @@ schema 1 的新增字段必须保持可选；客户端要接受旧服务端缺�
 
 需要本机安装可用的 .NET SDK，并配置游戏路径。可以复制 `GamePaths.props.example` 为不提交的 `GamePaths.props`，或在命令行传入 `GamePath` / `SPTRoot`。
 
-只做中间构建：
+默认脚本选择 5.0 BE。传入 -GamePath 可指定游戏根目录，脚本根据 BepInEx 加载器选择构建。4.1 使用原解决方案，5.0 使用 IL2CPP 项目和共享服务端项目。服务端通过 SPTRoot 定位对应的安装目录和版本。请保留同一游戏根目录下的 BepInEx 与 SPT_Runtime。
+
+只做中间构建时可分别运行以下命令。
 
 ```powershell
+dotnet build IL2CPP -c Release -p:DeployToGame=false
+dotnet build ServerMod/ObjectsPreview.Server -c Release "-p:SPTRoot=V:\EFToffline\EFToffline - 5.0debug" -p:DeployToGame=false
 dotnet build ObjectsPreview.sln -c Release -p:DeployToGame=false
 ```
 
@@ -61,7 +65,15 @@ pwsh -NoProfile -File tools/build_and_deploy.ps1
 
 脚本顺序为构建、客户端回归、服务端回归、备份、迁移自定义攻略、两端部署、旧目录清理和哈希核验。不要在游戏或服务端运行时强制结束进程；DLL 被占用时应报告并让用户自行关闭。
 
-构建产物：
+5.0 BE 构建产物
+
+```text
+IL2CPP/bin/Release/net10.0/Volcano-ObjectsPreview.dll
+IL2CPP/bin/Release/net10.0/data/
+ServerMod/ObjectsPreview.Server/bin/BE/Release/net10.0/Volcano-ObjectsPreview.Server.dll
+```
+
+4.1 构建产物
 
 ```text
 bin/Release/Volcano-ObjectsPreview/Volcano-ObjectsPreview.dll
@@ -71,11 +83,13 @@ ServerMod/ObjectsPreview.Server/bin/Release/net10.0/Volcano-ObjectsPreview.Serve
 
 ## 自动验证
 
+- tools/test_il2cpp.ps1 在独立 PowerShell 进程中检查 48982 互操作签名、组件构造函数和元数据读取。可用 -MetadataPath 指向 SPT 客户端解码后的接口 JSON。
+- IL2CPP Debug 版在客户端带 -objects-preview-smoke 参数启动时，会使用临时组件和模拟条件检查事件和预览。Release 不包含测试入口。
 - `tools/test_regressions.ps1` 加载真实游戏程序集与客户端产物，验证条件解析、分页状态、地图/坐标、配置默认值、元数据兼容及重要 UI 纯逻辑。
 - `tools/test_server_component.ps1` 加载真实 SPT 服务端程序集，验证 Mod 元数据、路由、最终任务区域关联和第三方区域源。
 - `tools/audit_condition_templates.ps1` 对原版与最终合并任务库统计条件类型，确保每种已观察类型都有模板。
 
-这些检查不启动 Unity 场景。发布判断还需要 [实机验收](RELEASE_CHECKLIST.md)。
+部署脚本不启动 Unity 场景。发布判断还需要 [实机验收](RELEASE_CHECKLIST.md)。
 
 ## 修改原则
 

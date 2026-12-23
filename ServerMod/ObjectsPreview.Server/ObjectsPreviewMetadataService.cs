@@ -116,6 +116,8 @@ public sealed class ObjectsPreviewMetadataService(
 
         string conditionType = ReadString(condition, "ConditionType");
         if (string.Equals(conditionType, "VisitPlace", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(conditionType, "LocationTrigger", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(conditionType, "SearchAndDestroy", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(conditionType, "InZone", StringComparison.OrdinalIgnoreCase))
         {
             AddZoneValues(ReadMember(condition, "Target"), objectiveIds, objectiveIdsByZone);

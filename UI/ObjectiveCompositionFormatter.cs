@@ -44,12 +44,12 @@ namespace ObjectsPreview.UI
 
             if (model.Composition.Root != null &&
                 model.Composition.Root.Condition != null &&
-                model.Composition.Root.Condition.resetOnSessionEnd)
+                RuntimeApi.Resets(model.Composition.Root.Condition))
             {
                 lines.Add("<color=#E7A34A>单局限制：</color>本目标必须在同一局内完成");
             }
             else if (model.Composition.CompletionNodes.Exists(node =>
-                node != null && node.Condition != null && node.Condition.resetOnSessionEnd))
+                node != null && node.Condition != null && RuntimeApi.Resets(node.Condition)))
             {
                 lines.Add("<color=#E7A34A>单局限制：</color>部分子目标进度会在战局结束时重置");
             }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using EFT.UI;
 using ObjectsPreview.Integrations;
@@ -156,7 +156,7 @@ namespace ObjectsPreview.UI
             height = ClampHeightToViewport(height, canvas, MinimumHeight);
             float contentLeft = hasVisual ? VisualWidth + 28f : HorizontalPadding;
 
-            _current = new GameObject(
+            _current = RuntimeApi.Create(
                 "ObjectsPreview.UnifiedTooltip",
                 typeof(RectTransform),
                 typeof(CanvasRenderer),
@@ -691,7 +691,7 @@ namespace ObjectsPreview.UI
             float fontSize,
             Color color)
         {
-            var gameObject = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            var gameObject = RuntimeApi.Create(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             gameObject.transform.SetParent(parent, false);
             TMP_Text text = gameObject.GetComponent<TMP_Text>();
             if (font != null)
@@ -707,7 +707,7 @@ namespace ObjectsPreview.UI
 
         private static Image CreateImage(string name, Transform parent)
         {
-            var gameObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var gameObject = RuntimeApi.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             gameObject.transform.SetParent(parent, false);
             Image image = gameObject.GetComponent<Image>();
             image.raycastTarget = false;
@@ -716,7 +716,7 @@ namespace ObjectsPreview.UI
 
         private static RectTransform CreateRect(string name, Transform parent)
         {
-            var gameObject = new GameObject(name, typeof(RectTransform));
+            var gameObject = RuntimeApi.Create(name, typeof(RectTransform));
             gameObject.transform.SetParent(parent, false);
             return gameObject.GetComponent<RectTransform>();
         }
@@ -816,6 +816,9 @@ namespace ObjectsPreview.UI
 
     internal sealed class ObjectiveTooltipVisualRotator : MonoBehaviour
     {
+#if IL2CPP
+        public ObjectiveTooltipVisualRotator(System.IntPtr pointer) : base(pointer) { }
+#endif
         private readonly List<GameObject> _objects = new List<GameObject>();
         private readonly List<ObjectiveTooltipVisualPage> _pages =
             new List<ObjectiveTooltipVisualPage>();
@@ -864,6 +867,9 @@ namespace ObjectsPreview.UI
 
     internal sealed class TooltipPointerFollower : MonoBehaviour
     {
+#if IL2CPP
+        public TooltipPointerFollower(System.IntPtr pointer) : base(pointer) { }
+#endif
         private RectTransform _panel;
         private Canvas _canvas;
 

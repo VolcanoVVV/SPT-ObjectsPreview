@@ -1,6 +1,6 @@
 # Volcano-ObjectsPreview
 
-面向 SPT 任务界面的目标预览 Mod。当前版本为 **1.0.0**，开发与测试基线为 **SPT 4.1.3、BepInEx 5.4.23.5、.NET 10**。
+面向 SPT 任务界面的目标预览 Mod。当前版本为 **1.0.0**，支持分开构建 **SPT 4.1 Mono** 和 **SPT 5.0 BE IL2CPP（EFT 48982）**。两端请使用同一目标的产物。
 
 它在原任务目标旁显示物品、角色、武器、状态、商人或地点入口，并通过统一 Tooltip 展示结构化要求。Mod 只读取任务、仓库、装备和地图数据，不修改任务规则、奖励或完成进度。
 
@@ -67,7 +67,7 @@ SPT_Runtime/user/mods/Volcano-ObjectsPreview/
 
 ## 兼容性与边界
 
-- 只保证当前 SPT 4.1 系列测试基线；升级 EFT/SPT 后，游戏内部 UI 或反射成员变化可能需要适配。
+- 5.0 BE 客户端依赖 BepInXDX 6、SPTushonka 和托管版 Newtonsoft.Json。BE 更新后请重新生成 interop 并验证任务补丁。
 - Dynamic Maps 是软依赖；地图定义缺失时不会阻止任务页打开。
 - 外置坐标是快照，不会天然覆盖以后新增或高度定制的任务。
 - 区域 ID 已识别不等于坐标已知。项目不会依据文字编造精确位置，也不会在局外加载完整地图或人物模型。
@@ -81,7 +81,7 @@ SPT_Runtime/user/mods/Volcano-ObjectsPreview/
 pwsh -NoProfile -File tools/build_and_deploy.ps1
 ```
 
-脚本会先执行 Release 构建与两端回归检查，再备份现有安装、迁移玩家自定义攻略、部署并核验哈希。
+默认目标为 5.0 BE。4.1 请传入 -GamePath "V:\EFToffline\EFToffline - 4.1debug"。脚本会先执行 Release 构建与两端回归检查，再备份现有安装、迁移玩家自定义攻略、部署并核验哈希。
 
 ## 素材与数据
 

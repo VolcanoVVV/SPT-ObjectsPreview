@@ -9,7 +9,7 @@ $registryPath = Join-Path $project 'Conditions/ConditionTemplateRegistry.cs'
 $baseQuestPath = Join-Path $GamePath 'SPT_Runtime/SPT_Data/database/templates/quests.json'
 $mergedQuestPath = Join-Path $GamePath 'SPT_Runtime/user/mods/EternalCycleServer/exportquest.json'
 
-foreach ($required in @($registryPath, $baseQuestPath, $mergedQuestPath)) {
+foreach ($required in @($registryPath, $baseQuestPath)) {
     if (-not (Test-Path -LiteralPath $required)) {
         throw "Required condition audit input is missing: $required"
     }
@@ -69,7 +69,12 @@ function Read-ConditionInventory([string]$Path) {
 }
 
 $base = Read-ConditionInventory $baseQuestPath
-$merged = Read-ConditionInventory $mergedQuestPath
+$merged = if (Test-Path -LiteralPath $mergedQuestPath) {
+    Read-ConditionInventory $mergedQuestPath
+} else {
+    Write-Output 'No optional merged quest export. Auditing the base database only.'
+    [pscustomobject]@{QuestCount=0; Types=@{}; Combinations=@{}}
+}
 $observed = [Collections.Generic.HashSet[string]]::new(
     [StringComparer]::OrdinalIgnoreCase)
 foreach ($name in @($base.Types.Keys) + @($merged.Types.Keys)) { [void]$observed.Add($name) }

@@ -54,10 +54,14 @@ namespace ObjectsPreview.UI
         private static bool TryGetSerializedSprite(string typeName, string fieldName, out Sprite sprite)
         {
             Type type = Type.GetType(typeName, false);
-            FieldInfo field = type != null ? AccessTools.Field(type, fieldName) : null;
+            var field = type != null ? RuntimeApi.Member(type, fieldName) : null;
             if (type != null && field != null)
             {
+#if IL2CPP
+                var instances = Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.From(type));
+#else
                 UnityEngine.Object[] instances = Resources.FindObjectsOfTypeAll(type);
+#endif
                 for (int i = 0; i < instances.Length; i++)
                 {
                     sprite = field.GetValue(instances[i]) as Sprite;
@@ -75,10 +79,14 @@ namespace ObjectsPreview.UI
         private static bool TryGetSpriteFromGameObject(string typeName, string fieldName, out Sprite sprite)
         {
             Type type = Type.GetType(typeName, false);
-            FieldInfo field = type != null ? AccessTools.Field(type, fieldName) : null;
+            var field = type != null ? RuntimeApi.Member(type, fieldName) : null;
             if (type != null && field != null)
             {
+#if IL2CPP
+                var instances = Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.From(type));
+#else
                 UnityEngine.Object[] instances = Resources.FindObjectsOfTypeAll(type);
+#endif
                 for (int i = 0; i < instances.Length; i++)
                 {
                     GameObject iconObject = field.GetValue(instances[i]) as GameObject;
